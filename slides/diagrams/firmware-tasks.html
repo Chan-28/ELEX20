@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Firmware: 4 tarefas em paralelo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f6f8f1; color: #143d2e; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1320px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #3f5f52; margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', 'Noto Serif', serif; font-size: 2rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Swimlane · Firmware ESP32-S3</p>
+    <h1>Firmware: 4 tarefas em paralelo</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="firmware-tasks-title firmware-tasks-desc">
+        <title id="firmware-tasks-title">Firmware: 4 tarefas em paralelo</title>
+        <desc id="firmware-tasks-desc">As quatro tarefas FreeRTOS do ESP32-S3: capture lê os microfones, loop classifica e estima a direção, motor vibra e net cuida do MQTT sem bloquear as outras.</desc>
+        <defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3f5f52"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#b8560a"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#143d2e"/></marker></defs>
+        <rect width="100%" height="100%" fill="#f6f8f1"/>
+        <text x="40" y="104" fill="#3f5f52" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">OUVE</text>
+        <text x="40" y="130" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">capture</text>
+        <text x="40" y="150" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace">núcleo 0 · prio 5</text>
+        <line x1="40" y1="190" x2="1240" y2="190" stroke="rgba(20,61,46,0.14)" stroke-width="1"/>
+        <text x="40" y="234" fill="#3f5f52" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">ENTENDE</text>
+        <text x="40" y="260" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">loop()</text>
+        <text x="40" y="280" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace">núcleo 1 · prio 1</text>
+        <line x1="40" y1="320" x2="1240" y2="320" stroke="rgba(20,61,46,0.14)" stroke-width="1"/>
+        <text x="40" y="364" fill="#3f5f52" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">AVISA</text>
+        <text x="40" y="390" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">motor</text>
+        <text x="40" y="410" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace">núcleo 1 · prio 4</text>
+        <line x1="40" y1="450" x2="1240" y2="450" stroke="rgba(20,61,46,0.14)" stroke-width="1"/>
+        <text x="40" y="494" fill="#3f5f52" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">COMUNICA</text>
+        <text x="40" y="520" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">net</text>
+        <text x="40" y="540" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace">núcleo 0 · prio 1</text>
+        <line x1="212" y1="60" x2="212" y2="580" stroke="rgba(20,61,46,0.14)" stroke-width="1"/>
+        <path d="M 420 125 L 500 125" fill="none" stroke="#3f5f52" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 680 125 L 842 125 Q 850 125 850 133 L 850 219" fill="none" stroke="#3f5f52" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="716.0" y="101" width="60" height="16" rx="2" fill="#f6f8f1"/><text x="746" y="113" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">JANELA</text>
+        <path d="M 940 255 L 1020 255" fill="none" stroke="#3f5f52" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="950.0" y="231" width="60" height="16" rx="2" fill="#f6f8f1"/><text x="980" y="243" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ALERTA</text>
+        <path d="M 1080 291 L 1080 377 Q 1080 385 1072 385 L 940 385" fill="none" stroke="#b8560a" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <rect x="960.0" y="361" width="60" height="16" rx="2" fill="#f6f8f1"/><text x="990" y="373" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">VIBRAR</text>
+        <path d="M 1140 291 L 1140 479" fill="none" stroke="#3f5f52" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="1156.0" y="417" width="44" height="16" rx="2" fill="#f6f8f1"/><text x="1178" y="429" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">FILA</text>
+        <path d="M 330 479 L 330 279 Q 330 271 338 271 L 760 271" fill="none" stroke="#3f5f52" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="348.0" y="377" width="64" height="16" rx="2" fill="#f6f8f1"/><text x="380" y="389" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">AJUSTES</text>
+        <rect x="240" y="89" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="240" y="89" width="180" height="72" rx="6" fill="#ffffff" stroke="#143d2e" stroke-width="1.2"/><text x="330.0" y="123.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Lê 4 microfones</text><text x="330.0" y="143.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">I2S · 16 kHz</text>
+        <rect x="500" y="89" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="500" y="89" width="180" height="72" rx="6" fill="#ffffff" stroke="#143d2e" stroke-width="1.2"/><text x="590.0" y="123.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Enche a janela</text><text x="590.0" y="143.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">janela de áudio</text>
+        <rect x="760" y="219" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="760" y="219" width="180" height="72" rx="6" fill="#ffffff" stroke="#143d2e" stroke-width="1.2"/><text x="850.0" y="253.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Classifica o som</text><text x="850.0" y="273.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Edge Impulse</text>
+        <rect x="1020" y="219" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="1020" y="219" width="180" height="72" rx="6" fill="#ffffff" stroke="#143d2e" stroke-width="1.2"/><text x="1110.0" y="253.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Estima a direção</text><text x="1110.0" y="273.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">GCC-PHAT · 8 setores</text>
+        <rect x="760" y="349" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="760" y="349" width="180" height="72" rx="6" fill="rgba(242,140,40,0.16)" stroke="#b8560a" stroke-width="1.2"/><text x="850.0" y="383.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Vibra o motor</text><text x="850.0" y="403.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">motor do setor</text>
+        <rect x="1020" y="479" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="1020" y="479" width="180" height="72" rx="6" fill="#ffffff" stroke="#143d2e" stroke-width="1.2"/><text x="1110.0" y="513.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Publica no MQTT</text><text x="1110.0" y="533.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sound/inference</text>
+        <rect x="240" y="479" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="240" y="479" width="180" height="72" rx="6" fill="#ffffff" stroke="#143d2e" stroke-width="1.2"/><text x="330.0" y="513.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Recebe comandos</text><text x="330.0" y="533.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sound/cmd</text>
+        <line x1="40" y1="628" x2="1240" y2="628" stroke="rgba(20,61,46,0.14)" stroke-width="0.8"/><text x="40" y="652" fill="#3f5f52" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGENDA</text><line x1="130" y1="648" x2="166" y2="648" stroke="#3f5f52" stroke-width="1.6"/><text x="174" y="652" fill="#143d2e" font-size="11" font-family="'Geist', system-ui, sans-serif">fluxo de dados</text><line x1="298.4" y1="648" x2="334.4" y2="648" stroke="#b8560a" stroke-width="1.6"/><text x="342.4" y="652" fill="#143d2e" font-size="11" font-family="'Geist', system-ui, sans-serif">caminho crítico: som até a vibração</text><line x1="605.4" y1="648" x2="641.4" y2="648" stroke="#3f5f52" stroke-width="1.6" stroke-dasharray="5,4"/><text x="649.4" y="652" fill="#143d2e" font-size="11" font-family="'Geist', system-ui, sans-serif">assíncrono, pode ser descartado sem rede</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ELEX20: do som ao painel e ao alerta</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f6f8f1; color: #143d2e; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1320px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #3f5f52; margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', 'Noto Serif', serif; font-size: 2rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · ELEX20</p>
+    <h1>ELEX20: do som ao painel e ao alerta</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="elex20-architecture-title elex20-architecture-desc">
+        <title id="elex20-architecture-title">ELEX20: do som ao painel e ao alerta</title>
+        <desc id="elex20-architecture-desc">O ESP32-S3 classifica o som e publica no Mosquitto; o n8n grava no TimescaleDB, o Grafana mostra o painel e o Hermes avisa o usuário e pode mandar comandos de volta ao sensor.</desc>
+        <defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3f5f52"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#b8560a"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#143d2e"/></marker></defs>
+        <rect width="100%" height="100%" fill="#f6f8f1"/>
+        <rect x="308" y="180" width="956" height="316" rx="8" fill="none" stroke="#4d6b5e" stroke-width="1" stroke-dasharray="6,4"/>
+        <text x="324" y="200" fill="#3f5f52" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">DOCKER COMPOSE · REDE MONITORING</text>
+        <path d="M 130 132 L 130 220" fill="none" stroke="#b8560a" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <rect x="146.0" y="168" width="52" height="16" rx="2" fill="#f6f8f1"/><text x="172" y="180" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ÁUDIO</text>
+        <path d="M 220 244 L 320 244" fill="none" stroke="#3f5f52" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="228.0" y="220" width="72" height="16" rx="2" fill="#f6f8f1"/><text x="264" y="232" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DETECÇÃO</text>
+        <path d="M 500 244 L 600 244" fill="none" stroke="#3f5f52" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="520.0" y="220" width="60" height="16" rx="2" fill="#f6f8f1"/><text x="550" y="232" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ASSINA</text>
+        <path d="M 600 268 L 500 268" fill="none" stroke="#3f5f52" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="518.0" y="276" width="64" height="16" rx="2" fill="#f6f8f1"/><text x="550" y="288" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">COMANDO</text>
+        <path d="M 320 268 L 220 268" fill="none" stroke="#3f5f52" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="232.0" y="276" width="64" height="16" rx="2" fill="#f6f8f1"/><text x="264" y="288" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">AJUSTES</text>
+        <path d="M 780 256 L 880 256" fill="none" stroke="#3f5f52" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="804.0" y="232" width="52" height="16" rx="2" fill="#f6f8f1"/><text x="830" y="244" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GRAVA</text>
+        <path d="M 1060 256 L 1120 256" fill="none" stroke="#3f5f52" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 660 292 L 660 400" fill="none" stroke="#3f5f52" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="586.0" y="338" width="60" height="16" rx="2" fill="#f6f8f1"/><text x="616" y="350" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ALERTA</text>
+        <path d="M 720 400 L 720 292" fill="none" stroke="#3f5f52" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="736.0" y="338" width="64" height="16" rx="2" fill="#f6f8f1"/><text x="768" y="350" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">COMANDO</text>
+        <path d="M 780 436 L 962 436 Q 970 436 970 428 L 970 292" fill="none" stroke="#3f5f52" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="800.0" y="412" width="72" height="16" rx="2" fill="#f6f8f1"/><text x="836" y="424" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CONSULTA</text>
+        <path d="M 690 472 L 690 560" fill="none" stroke="#3f5f52" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="704.0" y="508" width="72" height="16" rx="2" fill="#f6f8f1"/><text x="740" y="520" fill="#4d6b5e" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MENSAGEM</text>
+        <rect x="40" y="60" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="40" y="60" width="180" height="72" rx="6" fill="#f6f8f1" stroke="#4d6b5e" stroke-width="1.2" stroke-dasharray="4,3"/><text x="130.0" y="94.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Som urbano</text><text x="130.0" y="114.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sirene, buzina</text>
+        <rect x="40" y="220" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="40" y="220" width="180" height="72" rx="6" fill="rgba(242,140,40,0.16)" stroke="#b8560a" stroke-width="1.2"/><text x="130.0" y="254.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">ESP32-S3</text><text x="130.0" y="274.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">mics · IA · motores</text>
+        <rect x="320" y="220" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="320" y="220" width="180" height="72" rx="6" fill="#ffffff" stroke="#143d2e" stroke-width="1.2"/><text x="410.0" y="254.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Mosquitto</text><text x="410.0" y="274.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MQTT · ACL</text>
+        <rect x="600" y="220" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="600" y="220" width="180" height="72" rx="6" fill="#ffffff" stroke="#143d2e" stroke-width="1.2"/><text x="690.0" y="254.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">n8n</text><text x="690.0" y="274.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">workflows</text>
+        <rect x="880" y="220" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="880" y="220" width="180" height="72" rx="6" fill="#e3f1e5" stroke="#143d2e" stroke-width="1.2"/><text x="970.0" y="254.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">TimescaleDB</text><text x="970.0" y="274.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sound_events</text>
+        <rect x="1120" y="220" width="120" height="72" rx="6" fill="#f6f8f1"/><rect x="1120" y="220" width="120" height="72" rx="6" fill="#ffffff" stroke="#143d2e" stroke-width="1.2"/><text x="1180.0" y="254.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Grafana</text><text x="1180.0" y="274.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">painel</text>
+        <rect x="600" y="400" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="600" y="400" width="180" height="72" rx="6" fill="#ffffff" stroke="#143d2e" stroke-width="1.2"/><text x="690.0" y="434.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Hermes</text><text x="690.0" y="454.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">agente + MCP</text>
+        <rect x="600" y="560" width="180" height="72" rx="6" fill="#f6f8f1"/><rect x="600" y="560" width="180" height="72" rx="6" fill="#f6f8f1" stroke="#4d6b5e" stroke-width="1.2" stroke-dasharray="4,3"/><text x="690.0" y="594.0" fill="#143d2e" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Usuário</text><text x="690.0" y="614.0" fill="#3f5f52" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Telegram/Discord</text>
+        <line x1="40" y1="648" x2="1240" y2="648" stroke="rgba(20,61,46,0.14)" stroke-width="0.8"/><text x="40" y="672" fill="#3f5f52" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGENDA</text><line x1="130" y1="668" x2="166" y2="668" stroke="#3f5f52" stroke-width="1.6"/><text x="174" y="672" fill="#143d2e" font-size="11" font-family="'Geist', system-ui, sans-serif">dados</text><line x1="239.0" y1="668" x2="275.0" y2="668" stroke="#b8560a" stroke-width="1.6"/><text x="283.0" y="672" fill="#143d2e" font-size="11" font-family="'Geist', system-ui, sans-serif">núcleo no dispositivo</text><line x1="453.6" y1="668" x2="489.6" y2="668" stroke="#3f5f52" stroke-width="1.6" stroke-dasharray="5,4"/><text x="497.6" y="672" fill="#143d2e" font-size="11" font-family="'Geist', system-ui, sans-serif">comando de volta ao sensor</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
