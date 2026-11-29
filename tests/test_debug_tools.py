@@ -114,9 +114,24 @@ def test_relatorio_do_firmware_e_lido():
     assert mic_check.ler_relatorio("# ELEX20 bancada") is None
     assert mic_check.ler_relatorio("{quebrado") is None
     fonte = (RAIZ / "debug" / "firmware" / "src" / "main.cpp").read_text(encoding="utf-8")
-    for chave in ("dc", "rms", "peak", "clip", "zero", "hum", "short_reads"):
+    chaves = ("dc", "rms", "peak", "clip", "zero", "hum", "short_reads", "port0", "port1", "sck_toggles", "ws_toggles")
+    for chave in chaves:
         assert f'\\"{chave}\\"' in fonte
     assert "'E', 'L', 'X', 'A'" in fonte
+
+
+def test_diagnostico_separa_solda_de_firmware():
+    def relatorio(p0, p1, sck=500, ws=300):
+        return {"port0": p0, "port1": p1, "sck_toggles": sck, "ws_toggles": ws}
+
+    sem_amostras = [{"name": "front", "n": 0, "dc": 0, "rms": -120, "peak": -120, "clip": 0, "zero": 0, "hum": -120}]
+    assert "sem amostras" in mic_check.avaliar(sem_amostras)[0].texto
+    assert mic_check.diagnostico_portas(relatorio(10, 0), None) == []
+    assert mic_check.diagnostico_portas(relatorio(200, 200), relatorio(100, 100)) == []
+    solda = mic_check.diagnostico_portas(relatorio(200, 0, sck=0), relatorio(100, 0))
+    assert "SCK está parado" in solda[1]
+    firmware = mic_check.diagnostico_portas(relatorio(200, 0), relatorio(100, 0))
+    assert "firmware" in firmware[1]
 
 
 def test_bancada_usa_os_mesmos_pinos_do_firmware():

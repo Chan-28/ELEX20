@@ -118,6 +118,9 @@ def avaliar(canais: list[dict], sala_silenciosa: bool = False) -> list[Achado]:
     vivos = []
     for c in canais:
         nome = c["name"]
+        if c.get("n") == 0:
+            achados.append(Achado(nome, "erro", "sem amostras: a placa não leu áudio (veja o diagnóstico das portas)"))
+            continue
         if c["zero"] >= MORTO_ZERO_PCT or c["rms"] <= MORTO_RMS_DBFS:
             achados.append(Achado(nome, "erro", "canal morto: confira solda, pino SD, L/R e alimentação"))
             continue
@@ -150,6 +153,30 @@ def avaliar(canais: list[dict], sala_silenciosa: bool = False) -> list[Achado]:
                     )
                 )
     return achados
+
+
+def diagnostico_portas(dados: dict, anterior: dict | None) -> list[str]:
+    """Explica por que uma porta I2S não entrega áudio, a partir de dois relatórios seguidos."""
+    if anterior is None or "port0" not in dados or "port0" not in anterior:
+        return []
+    # contadores do firmware são uint32 desde o boot
+    p0 = (dados["port0"] - anterior["port0"]) % 2**32
+    p1 = (dados["port1"] - anterior["port1"]) % 2**32
+    if p0 > 0 and p1 > 0:
+        return []
+    linhas = [f"porta 0 (frente/trás): {p0} bytes; porta 1 (direita/esquerda): {p1} bytes desde o último relatório"]
+    parados = [nome for nome, chave in (("SCK", "sck_toggles"), ("WS", "ws_toggles")) if dados[chave] == 0]
+    if parados:
+        linhas.append(
+            f"o pino {' e '.join(parados)} está parado: o relógio não chega ao fio. Com o firmware no pino certo, "
+            "é curto ou solda nesse fio: meça contra GND e 3,3 V com a placa desligada"
+        )
+    else:
+        linhas.append(
+            "SCK e WS estão oscilando, mas uma porta não recebe dados: o relógio sai da placa, "
+            "então o problema é no firmware (roteamento interno do I2S), não na solda"
+        )
+    return linhas
 
 
 def canal_do_toque(canais: list[dict]) -> str | None:
@@ -274,11 +301,15 @@ def cmd_report(args) -> int:
     conexao = abrir_porta(args.port, args.baud)
     comando(conexao, "stop")
     leituras_curtas = None
+    anterior = None
     try:
         for dados in relatorios(conexao):
             print(f"\n── {time.strftime('%H:%M:%S')} ──")
             achados = avaliar(dados["ch"], args.quiet_room)
             imprimir_tabela(dados["ch"], achados)
+            for linha in diagnostico_portas(dados, anterior):
+                print(f"  [diagnóstico] {linha}")
+            anterior = dados
             if leituras_curtas is not None and dados["short_reads"] > leituras_curtas:
                 print("  [aviso] as duas portas I2S entregaram blocos de tamanhos diferentes: confira BCLK/WS")
             leituras_curtas = dados["short_reads"]
