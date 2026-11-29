@@ -16,7 +16,7 @@ A prioridade do projeto é o núcleo no dispositivo: captar o som, classificar e
 # Python (uv é a única fonte de dependências: pyproject.toml + uv.lock)
 uv sync --group dev --frozen       # instalar
 uv run ruff check .                # lint (pnpm lint faz o mesmo)
-uv run ruff format .               # formatar (npm run format)
+uv run ruff format .               # formatar (pnpm format)
 uv run ruff check . --fix && uv run ruff format .   # pnpm fix
 bash scripts/infra-smoke.sh        # testa papéis do banco e ACL do MQTT (sobe containers descartáveis)
 
