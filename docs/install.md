@@ -50,10 +50,10 @@ Alimente os microfones com **3,3 V** e GND. Os quatro compartilham SCK e WS. O p
 
 | Posição  | SCK    | WS     | SD     | L/R   | Motor (pelo MOSFET) |
 | -------- | ------ | ------ | ------ | ----- | ------------------- |
-| Frente   | GPIO 4 | GPIO 5 | GPIO 6 | GND   | GPIO 18             |
-| Trás     | GPIO 4 | GPIO 5 | GPIO 6 | 3,3 V | GPIO 16             |
-| Direita  | GPIO 4 | GPIO 5 | GPIO 7 | GND   | GPIO 17             |
-| Esquerda | GPIO 4 | GPIO 5 | GPIO 7 | 3,3 V | GPIO 15             |
+| Frente   | GPIO 8 | GPIO 5 | GPIO 6 | GND   | GPIO 18             |
+| Trás     | GPIO 8 | GPIO 5 | GPIO 6 | 3,3 V | GPIO 16             |
+| Direita  | GPIO 8 | GPIO 5 | GPIO 7 | GND   | GPIO 17             |
+| Esquerda | GPIO 8 | GPIO 5 | GPIO 7 | 3,3 V | GPIO 15             |
 
 Monte os microfones a cerca de **9 cm** do centro, um em cada direção. Se a sua distância for outra, avise quem configura o firmware (valor `MIC_RADIUS_M`), porque ela entra no cálculo da direção.
 

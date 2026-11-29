@@ -325,10 +325,10 @@ Alimente os microfones com **3,3 V** e GND. Eles compartilham os sinais de clock
 
 | Posição  | SCK    | WS     | SD     | L/R   | Motor (via MOSFET) |
 | -------- | ------ | ------ | ------ | ----- | ------------------ |
-| Frente   | GPIO 4 | GPIO 5 | GPIO 6 | GND   | GPIO 18            |
-| Trás     | GPIO 4 | GPIO 5 | GPIO 6 | 3,3 V | GPIO 16            |
-| Direita  | GPIO 4 | GPIO 5 | GPIO 7 | GND   | GPIO 17            |
-| Esquerda | GPIO 4 | GPIO 5 | GPIO 7 | 3,3 V | GPIO 15            |
+| Frente   | GPIO 8 | GPIO 5 | GPIO 6 | GND   | GPIO 18            |
+| Trás     | GPIO 8 | GPIO 5 | GPIO 6 | 3,3 V | GPIO 16            |
+| Direita  | GPIO 8 | GPIO 5 | GPIO 7 | GND   | GPIO 17            |
+| Esquerda | GPIO 8 | GPIO 5 | GPIO 7 | 3,3 V | GPIO 15            |
 
 Os pinos ficam em `firmware/platformio.ini`. O firmware assume os microfones a 9 cm do centro (`MIC_RADIUS_M`). Ajuste esse valor se o seu arranjo for diferente, porque ele entra no cálculo da direção.
 

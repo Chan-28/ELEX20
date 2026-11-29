@@ -15,6 +15,7 @@ Toda release precisa de uma seção aqui antes da tag: o workflow de release fal
 ### Alterado
 
 - O `firmware/load_env.py` gera o cabeçalho `wifi_networks.h` no lugar das macros `WIFI_SSID`, `WIFI_PASS` e `WIFI_EAP_*`, e recusa senha de rede doméstica com menos de 8 caracteres.
+- O relógio I2S dos microfones (SCK/BCLK) sai do GPIO 4 para o GPIO 8, no firmware principal, no de bancada e nas tabelas de ligação.
 - As dependências de JS (commitlint, ESLint, Prettier, Husky) passam a usar o pnpm: `pnpm install` no lugar de `npm install`, `pnpm-lock.yaml` no lugar do `package-lock.json`, e os hooks do Husky rodam com `pnpm exec`.
 
 ### Corrigido
