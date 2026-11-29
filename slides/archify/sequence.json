@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Alerta e comando, passo a passo",
+    "output": "sequence.html",
+    "quality_profile": "showcase",
+    "locale": "pt-BR",
+    "repository": {
+      "url": "https://github.com/Chan-28/ELEX20.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "8f369bb37ee4c11ff9f3709a4bcc5766c02c0ecb"
+    }
+  },
+  "participants": [
+    {
+      "id": "esp",
+      "type": "frontend",
+      "label": "ESP32-S3",
+      "sublabel": "tarefa net",
+      "sources": [
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 593,
+          "end_line": 618,
+          "label": "netTask"
+        }
+      ]
+    },
+    {
+      "id": "mqtt",
+      "type": "messagebus",
+      "label": "Mosquitto",
+      "sublabel": "ACL",
+      "sources": [
+        {
+          "path": "mosquitto/acl",
+          "line": 1,
+          "end_line": 19,
+          "label": "ACL"
+        }
+      ]
+    },
+    {
+      "id": "n8n",
+      "type": "backend",
+      "label": "n8n mqtt-ingest",
+      "sublabel": "workflow",
+      "sources": [
+        {
+          "path": "n8n/workflows/mqtt-ingest.json",
+          "line": 1,
+          "end_line": 40,
+          "label": "workflow"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "TimescaleDB",
+      "sublabel": "sound_events",
+      "sources": [
+        {
+          "path": "timescaledb/init.sql",
+          "line": 17,
+          "end_line": 26,
+          "label": "sound_events"
+        }
+      ]
+    },
+    {
+      "id": "hermes",
+      "type": "backend",
+      "label": "Hermes",
+      "sublabel": "agente + MCP",
+      "sources": [
+        {
+          "path": "hermes/config.yaml",
+          "line": 36,
+          "end_line": 73,
+          "label": "MCP e webhook"
+        }
+      ]
+    },
+    {
+      "id": "cmd",
+      "type": "backend",
+      "label": "n8n device-command",
+      "sublabel": "workflow",
+      "sources": [
+        {
+          "path": "n8n/workflows/device-command.json",
+          "line": 1,
+          "end_line": 40,
+          "label": "workflow"
+        }
+      ]
+    },
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Usuário",
+      "sublabel": "Telegram"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 490,
+      "label": "Alerta"
+    },
+    {
+      "from": 502,
+      "to": 806,
+      "label": "Comando de volta"
+    }
+  ],
+  "messages": [
+    {
+      "from": "esp",
+      "to": "mqtt",
+      "y": 170,
+      "label": "sound/inference/<id>",
+      "variant": "emphasis",
+      "note": "sirene, 92%, setor NE"
+    },
+    {
+      "from": "mqtt",
+      "to": "n8n",
+      "y": 236,
+      "label": "entrega (ACL ok)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "n8n",
+      "to": "db",
+      "y": 280,
+      "label": "INSERT sound_events",
+      "variant": "default",
+      "note": "valida tópico, JSON e faixas"
+    },
+    {
+      "from": "db",
+      "to": "n8n",
+      "y": 346,
+      "label": "urgência 3",
+      "variant": "return"
+    },
+    {
+      "from": "n8n",
+      "to": "hermes",
+      "y": 390,
+      "label": "POST alerta + HMAC",
+      "variant": "security"
+    },
+    {
+      "from": "hermes",
+      "to": "user",
+      "y": 434,
+      "label": "Alerta: sirene, NE",
+      "variant": "emphasis",
+      "note": "texto fixo, sem o modelo"
+    },
+    {
+      "from": "user",
+      "to": "hermes",
+      "y": 520,
+      "label": "suba o limiar",
+      "variant": "default"
+    },
+    {
+      "from": "hermes",
+      "to": "cmd",
+      "y": 564,
+      "label": "enviar_comando + token",
+      "variant": "security"
+    },
+    {
+      "from": "cmd",
+      "to": "mqtt",
+      "y": 608,
+      "label": "sound/cmd/<id>",
+      "variant": "default",
+      "note": "confere chave e faixa"
+    },
+    {
+      "from": "mqtt",
+      "to": "esp",
+      "y": 674,
+      "label": "threshold = 0.8",
+      "variant": "default"
+    },
+    {
+      "from": "cmd",
+      "to": "hermes",
+      "y": 718,
+      "label": "200 ok",
+      "variant": "return"
+    },
+    {
+      "from": "hermes",
+      "to": "user",
+      "y": 762,
+      "label": "limiar ajustado",
+      "variant": "return"
+    }
+  ]
+}
