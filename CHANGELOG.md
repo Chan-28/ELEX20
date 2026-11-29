@@ -15,10 +15,12 @@ Toda release precisa de uma seção aqui antes da tag: o workflow de release fal
 ### Alterado
 
 - O `firmware/load_env.py` gera o cabeçalho `wifi_networks.h` no lugar das macros `WIFI_SSID`, `WIFI_PASS` e `WIFI_EAP_*`, e recusa senha de rede doméstica com menos de 8 caracteres.
+- As dependências de JS (commitlint, ESLint, Prettier, Husky) passam a usar o pnpm: `pnpm install` no lugar de `npm install`, `pnpm-lock.yaml` no lugar do `package-lock.json`, e os hooks do Husky rodam com `pnpm exec`.
 
 ### Corrigido
 
 - O painel "Últimos eventos" do Grafana não mostrava a direção do som, que o banco já gravava. Agora exibe a direção (N a NO), o ângulo, a confiança da direção e a urgência.
+- Os quatro microfones ficavam mudos: ao devolver a entrada dos pinos SCK e WS, o firmware (principal e de bancada) trocava a saída do relógio I2S por GPIO comum em 0. A porta escrava passa a ser instalada antes da mestra, e só a entrada dos dois pinos é religada.
 
 ## [1.3.0] - 2026-11-08
 

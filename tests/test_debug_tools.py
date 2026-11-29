@@ -129,6 +129,18 @@ def test_bancada_usa_os_mesmos_pinos_do_firmware():
     assert pinos("debug/firmware/platformio.ini") == principal
 
 
+@pytest.mark.parametrize("caminho", ["firmware/src/main.cpp", "debug/firmware/src/main.cpp"])
+def test_i2s_nao_desliga_o_relogio_dos_microfones(caminho):
+    texto = (RAIZ / caminho).read_text(encoding="utf-8")
+    corpo = re.search(r"static void i2sInit\(\) \{(.*?)\n\}", texto, re.S).group(1)
+    codigo = re.sub(r"//.*", "", corpo)
+    # gpio_set_direction com saída devolve o pino ao GPIO comum: SCK e WS ficariam parados em 0
+    assert "gpio_set_direction" not in codigo
+    assert codigo.index("I2S_NUM_1") < codigo.index("I2S_NUM_0")
+    for pino in ("I2S_SCK_PIN", "I2S_WS_PIN"):
+        assert codigo.index("I2S_NUM_0") < codigo.index(f"gpio_input_enable(static_cast<gpio_num_t>({pino}))")
+
+
 # ── Simulador ─────────────────────────────────────────────────────────────────
 
 

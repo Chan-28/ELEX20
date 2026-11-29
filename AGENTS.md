@@ -15,9 +15,9 @@ A prioridade do projeto é o núcleo no dispositivo: captar o som, classificar e
 ```bash
 # Python (uv é a única fonte de dependências: pyproject.toml + uv.lock)
 uv sync --group dev --frozen       # instalar
-uv run ruff check .                # lint (npm run lint faz o mesmo)
-uv run ruff format .               # formatar (npm run format)
-uv run ruff check . --fix && uv run ruff format .   # npm run fix
+uv run ruff check .                # lint (pnpm lint faz o mesmo)
+uv run ruff format .               # formatar (pnpm format)
+uv run ruff check . --fix && uv run ruff format .   # pnpm fix
 bash scripts/infra-smoke.sh        # testa papéis do banco e ACL do MQTT (sobe containers descartáveis)
 
 # Infra
@@ -31,7 +31,7 @@ pio run -e esp32s3                 # build
 pio run -e esp32s3 -t upload && pio device monitor
 
 # JS (só lint de configs e commitlint; Husky roda no commit)
-npm install
+pnpm install
 ```
 
 Documentação e arquivos `.md/.json/.yaml` não exigem build. O Prettier formata esses arquivos no pre-commit.
@@ -85,7 +85,7 @@ Documentação e arquivos `.md/.json/.yaml` não exigem build. O Prettier format
 - Branches seguem `<tipo>/<descricao-em-kebab-case>`, com os tipos do commitlint. Ex.: `fix/dataset-author-split`. `claude/` e `dependabot/` também valem. O hook `pre-push` e o workflow `branch-name.yml` conferem com `scripts/lint-branch-name.sh`.
 - O hook `pre-commit` roda `lint-staged` (ESLint e Prettier). Se falhar, corrija; não use `--no-verify`.
 - PR para `main`. O CI do Python só dispara quando mudam `**.py`, `pyproject.toml` ou `uv.lock`.
-- Release: antes da tag `vX.Y.Z`, mova o que está em `[Não lançado]` no `CHANGELOG.md` para uma seção `## [X.Y.Z] - AAAA-MM-DD` (formato Keep a Changelog) e atualize os links do fim do arquivo. Atualize também a versão em `pyproject.toml` (`uv lock` depois) e em `package.json` (`npm version X.Y.Z --no-git-tag-version`); um teste confere que batem com o CHANGELOG. O `release.yml` falha sem essa seção e usa o texto dela como notas da release (`scripts/changelog-section.sh`). A tag dispara o build e a assinatura dos executáveis, que embutem os arquivos do repositório **daquela tag**.
+- Release: antes da tag `vX.Y.Z`, mova o que está em `[Não lançado]` no `CHANGELOG.md` para uma seção `## [X.Y.Z] - AAAA-MM-DD` (formato Keep a Changelog) e atualize os links do fim do arquivo. Atualize também a versão em `pyproject.toml` (`uv lock` depois) e em `package.json` (`pnpm version X.Y.Z --no-git-tag-version`); um teste confere que batem com o CHANGELOG. O `release.yml` falha sem essa seção e usa o texto dela como notas da release (`scripts/changelog-section.sh`). A tag dispara o build e a assinatura dos executáveis, que embutem os arquivos do repositório **daquela tag**.
 
 ## Nunca faça
 

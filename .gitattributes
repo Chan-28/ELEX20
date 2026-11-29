@@ -23,4 +23,4 @@
 
 # Evita diff de arquivos gerados
 uv.lock linguist-generated=true
-package-lock.json linguist-generated=true
+pnpm-lock.yaml linguist-generated=true
