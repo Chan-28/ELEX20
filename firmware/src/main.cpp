@@ -80,7 +80,7 @@
 #  define I2S_WS_PIN  5
 #endif
 #ifndef I2S_SCK_PIN
-#  define I2S_SCK_PIN 4
+#  define I2S_SCK_PIN 8
 #endif
 #ifndef I2S_SD_PIN
 #  define I2S_SD_PIN  6   // I2S0: frente + trás

@@ -36,6 +36,9 @@ static SemaphoreHandle_t statsLock = nullptr;
 static elex::MicStats stats[kNumMics] = {elex::MicStats(AUDIO_SAMPLE_RATE), elex::MicStats(AUDIO_SAMPLE_RATE),
                                          elex::MicStats(AUDIO_SAMPLE_RATE), elex::MicStats(AUDIO_SAMPLE_RATE)};
 static volatile uint32_t shortReads = 0;      // leituras em que as duas portas vieram desiguais
+// Bytes lidos de cada porta desde o boot; o mic_check.py faz a diferença entre relatórios
+static volatile uint32_t port0Bytes = 0;
+static volatile uint32_t port1Bytes = 0;
 static volatile uint32_t streamOverflow = 0;  // quadros perdidos porque a serial não deu conta
 static volatile uint8_t recChannels = 0;      // 0 = sem gravação; 1 = mono; 4 = canais
 static StreamBufferHandle_t audioStream = nullptr;
@@ -91,6 +94,8 @@ static void captureTask(void*) {
         size_t n0 = 0, n1 = 0;
         i2s_read(I2S_NUM_0, b0, sizeof(b0), &n0, pdMS_TO_TICKS(1000));
         i2s_read(I2S_NUM_1, b1, sizeof(b1), &n1, pdMS_TO_TICKS(1000));
+        port0Bytes = port0Bytes + n0;
+        port1Bytes = port1Bytes + n1;
         if (n0 != n1) shortReads = shortReads + 1;
         const size_t frames = min(n0, n1) / (2 * sizeof(int32_t));
         if (frames == 0) continue;
@@ -138,12 +143,28 @@ static void sendFrame(uint8_t channels, const int16_t* samples, uint16_t frames)
     Serial.write(tail, sizeof(tail));
 }
 
+// Quantas vezes o nível do pino mudou em 20000 leituras: 0 = relógio parado (curto, solda ou pino errado)
+static uint32_t pinToggles(int pin) {
+    int last = gpio_get_level(static_cast<gpio_num_t>(pin));
+    uint32_t toggles = 0;
+    for (int i = 0; i < 20000; i++) {
+        const int level = gpio_get_level(static_cast<gpio_num_t>(pin));
+        if (level != last) toggles++;
+        last = level;
+    }
+    return toggles;
+}
+
 static void printReport() {
     elex::MicReport r[kNumMics];
     xSemaphoreTake(statsLock, portMAX_DELAY);
     for (int c = 0; c < kNumMics; c++) r[c] = stats[c].take();
     xSemaphoreGive(statsLock);
-    Serial.print("{\"t\":\"mic\",\"short_reads\":");
+    Serial.printf("{\"t\":\"mic\",\"port0\":%lu,\"port1\":%lu,\"sck_toggles\":%lu,\"ws_toggles\":%lu,",
+                  static_cast<unsigned long>(port0Bytes), static_cast<unsigned long>(port1Bytes),
+                  static_cast<unsigned long>(pinToggles(I2S_SCK_PIN)),
+                  static_cast<unsigned long>(pinToggles(I2S_WS_PIN)));
+    Serial.print("\"short_reads\":");
     Serial.print(shortReads);
     Serial.print(",\"ch\":[");
     for (int c = 0; c < kNumMics; c++) {
