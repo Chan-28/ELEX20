@@ -271,12 +271,12 @@ static void i2sInstall(i2s_port_t port, bool slave, int data_in) {
 }
 
 static void i2sInit() {
-    i2sInstall(I2S_NUM_0, false, I2S_SD_PIN);
+    // O escravo vem primeiro: ao configurar BCLK/WS como entrada ele cortaria a saída do mestre.
+    // gpio_set_direction depois do I2S trocaria o relógio por GPIO comum em 0: religue só a entrada.
     i2sInstall(I2S_NUM_1, true, I2S1_SD_PIN);
-    // O escravo configura BCLK/WS como entrada e cortaria a saída do mestre
-    // no mesmo pino: devolve o modo entrada+saída.
-    gpio_set_direction(static_cast<gpio_num_t>(I2S_SCK_PIN), GPIO_MODE_INPUT_OUTPUT);
-    gpio_set_direction(static_cast<gpio_num_t>(I2S_WS_PIN), GPIO_MODE_INPUT_OUTPUT);
+    i2sInstall(I2S_NUM_0, false, I2S_SD_PIN);
+    gpio_input_enable(static_cast<gpio_num_t>(I2S_SCK_PIN));
+    gpio_input_enable(static_cast<gpio_num_t>(I2S_WS_PIN));
     i2s_zero_dma_buffer(I2S_NUM_0);
     i2s_zero_dma_buffer(I2S_NUM_1);
     Serial.println("[I2S] 4 microfones inicializados (I2S0 mestre + I2S1 escravo)");
