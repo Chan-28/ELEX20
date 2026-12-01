@@ -10,7 +10,7 @@
       "url": "https://github.com/Chan-28/ELEX20.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "8f369bb37ee4c11ff9f3709a4bcc5766c02c0ecb"
+      "revision": "a2bc710e8f79190d64f73889235e6cf1890c0108"
     }
   },
   "mainPath": [
@@ -31,8 +31,8 @@
       "sources": [
         {
           "path": "firmware/src/main.cpp",
-          "line": 294,
-          "end_line": 330,
+          "line": 307,
+          "end_line": 343,
           "label": "captureTask"
         }
       ]
@@ -46,8 +46,8 @@
       "sources": [
         {
           "path": "firmware/src/main.cpp",
-          "line": 621,
-          "end_line": 630,
+          "line": 657,
+          "end_line": 666,
           "label": "limiar e urgência"
         }
       ]
@@ -61,8 +61,8 @@
       "sources": [
         {
           "path": "firmware/src/main.cpp",
-          "line": 632,
-          "end_line": 641,
+          "line": 668,
+          "end_line": 677,
           "label": "doa_estimate"
         }
       ]
@@ -76,8 +76,8 @@
       "sources": [
         {
           "path": "firmware/src/main.cpp",
-          "line": 410,
-          "end_line": 429,
+          "line": 423,
+          "end_line": 442,
           "label": "motorTrigger"
         }
       ]
@@ -91,8 +91,8 @@
       "sources": [
         {
           "path": "firmware/src/main.cpp",
-          "line": 604,
-          "end_line": 611,
+          "line": 640,
+          "end_line": 647,
           "label": "fila de detecções"
         }
       ]
@@ -112,8 +112,8 @@
       "sources": [
         {
           "path": "firmware/src/main.cpp",
-          "line": 610,
-          "end_line": 610,
+          "line": 646,
+          "end_line": 646,
           "label": "offline_dropped"
         }
       ]

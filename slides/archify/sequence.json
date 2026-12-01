@@ -10,7 +10,7 @@
       "url": "https://github.com/Chan-28/ELEX20.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "8f369bb37ee4c11ff9f3709a4bcc5766c02c0ecb"
+      "revision": "a2bc710e8f79190d64f73889235e6cf1890c0108"
     }
   },
   "participants": [
@@ -22,8 +22,8 @@
       "sources": [
         {
           "path": "firmware/src/main.cpp",
-          "line": 593,
-          "end_line": 618,
+          "line": 629,
+          "end_line": 654,
           "label": "netTask"
         }
       ]
@@ -60,7 +60,7 @@
       "id": "db",
       "type": "database",
       "label": "TimescaleDB",
-      "sublabel": "sound_events · device_status",
+      "sublabel": "eventos · status",
       "sources": [
         {
           "path": "timescaledb/init.sql",
@@ -101,7 +101,7 @@
     {
       "id": "cmd",
       "type": "backend",
-      "label": "n8n device-command",
+      "label": "n8n comando",
       "sublabel": "workflow",
       "sources": [
         {
@@ -132,7 +132,7 @@
     },
     {
       "from": 818,
-      "to": 1080,
+      "to": 1094,
       "label": "Heartbeat e painel"
     }
   ],
@@ -259,7 +259,7 @@
     {
       "from": "db",
       "to": "grafana",
-      "y": 1036,
+      "y": 1050,
       "label": "sem heartbeat > 5 min: alerta",
       "variant": "return"
     }

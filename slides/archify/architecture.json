@@ -10,7 +10,7 @@
       "url": "https://github.com/Chan-28/ELEX20.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "8f369bb37ee4c11ff9f3709a4bcc5766c02c0ecb"
+      "revision": "a2bc710e8f79190d64f73889235e6cf1890c0108"
     }
   },
   "layout": {
@@ -32,8 +32,8 @@
       "sources": [
         {
           "path": "firmware/src/main.cpp",
-          "line": 294,
-          "end_line": 330,
+          "line": 307,
+          "end_line": 343,
           "label": "captureTask"
         }
       ],
@@ -54,14 +54,14 @@
       "sources": [
         {
           "path": "firmware/src/main.cpp",
-          "line": 621,
-          "end_line": 649,
+          "line": 657,
+          "end_line": 685,
           "label": "handleDetection"
         },
         {
           "path": "firmware/src/main.cpp",
-          "line": 728,
-          "end_line": 743,
+          "line": 764,
+          "end_line": 779,
           "label": "loop()"
         }
       ],
@@ -82,8 +82,8 @@
       "sources": [
         {
           "path": "firmware/src/main.cpp",
-          "line": 360,
-          "end_line": 429,
+          "line": 373,
+          "end_line": 442,
           "label": "motorTask"
         }
       ],
@@ -104,14 +104,14 @@
       "sources": [
         {
           "path": "firmware/src/main.cpp",
-          "line": 593,
-          "end_line": 618,
+          "line": 629,
+          "end_line": 654,
           "label": "netTask"
         },
         {
           "path": "firmware/src/main.cpp",
-          "line": 332,
-          "end_line": 358,
+          "line": 345,
+          "end_line": 371,
           "label": "onMqttMessage"
         }
       ],
@@ -170,7 +170,7 @@
         {
           "path": "timescaledb/init.sql",
           "line": 17,
-          "end_line": 64,
+          "end_line": 63,
           "label": "sound_events e agregado"
         },
         {
@@ -197,7 +197,7 @@
         {
           "path": "grafana/provisioning/datasources/timescaledb.yaml",
           "line": 1,
-          "end_line": 24,
+          "end_line": 22,
           "label": "TimescaleDB"
         },
         {
@@ -211,12 +211,6 @@
           "line": 1,
           "end_line": 179,
           "label": "alertas"
-        },
-        {
-          "path": "grafana/provisioning/dashboards/urban_sound.json",
-          "line": 1,
-          "end_line": 40,
-          "label": "painel"
         }
       ]
     },
