@@ -38,7 +38,7 @@ services:
       - sec_n8n_command:/secrets/n8n_command
 
   timescaledb:
-    image: timescale/timescaledb:2.31.0-pg16@sha256:322ae364eca3321cf2a48f1ef31213b87843413b3cf8feeebf54e999a26bb731
+    image: timescale/timescaledb:2.32.1-pg16@sha256:5d7a2f9d9d593315368338aa6054fda37d7707b4a12a912e30dcb7523385e2b4
     container_name: timescaledb
     logging: *logging
     restart: unless-stopped
@@ -65,7 +65,7 @@ services:
   # Aplica papéis de privilégio mínimo (grafana_ro, n8n_app), o banco do n8n e as
   # restrições de dados. Idempotente: roda a cada `up`, em volumes novos e antigos.
   db-init:
-    image: timescale/timescaledb:2.31.0-pg16@sha256:322ae364eca3321cf2a48f1ef31213b87843413b3cf8feeebf54e999a26bb731
+    image: timescale/timescaledb:2.32.1-pg16@sha256:5d7a2f9d9d593315368338aa6054fda37d7707b4a12a912e30dcb7523385e2b4
     container_name: db-init
     logging: *logging
     restart: "no"
@@ -142,7 +142,7 @@ services:
       - monitoring
 
   lightpanda:
-    image: lightpanda/browser:1.0.4@sha256:a9d899882899802bc3a6b82622a7ca394f8e1b828452869a0965d2e5097e6116
+    image: lightpanda/browser:1.0.6@sha256:5155055fcc17f274052b39b434eb34857fb6874bc5883ddce229168becbb0910
     container_name: lightpanda
     logging: *logging
     restart: unless-stopped
@@ -164,7 +164,7 @@ services:
     restart: "no"
 
   hermes-agent:
-    image: nousresearch/hermes-agent:v0.23.1@sha256:276d44685c65c0cb2a25f190b63c65c8906f9dc76486fb1c05ae71b5826bda08
+    image: nousresearch/hermes-agent:v0.23.4@sha256:ef0650d523ee1b5ab32c779acabc446d9936869a9932591553688a62bcf0c42f
     container_name: hermes-agent
     logging: *logging
     restart: unless-stopped
@@ -231,7 +231,7 @@ services:
         condition: service_started
 
   grafana:
-    image: grafana/grafana:13.3.0@sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
     container_name: grafana
     logging: *logging
     restart: unless-stopped
@@ -305,7 +305,7 @@ services:
       - loki
 
   mosquitto:
-    image: eclipse-mosquitto:2.1.2-alpine@sha256:75d6662dee52c947dc9dd9c29f1d8d7ffef78ddaf38001caa09755681e8bbc98
+    image: eclipse-mosquitto:2.1.4-alpine@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4
     container_name: mosquitto
     logging: *logging
     restart: unless-stopped

@@ -1,0 +1,493 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "ELEX20: como o projeto funciona",
+    "output": "index.html",
+    "quality_profile": "showcase",
+    "locale": "pt-BR",
+    "repository": {
+      "url": "https://github.com/Chan-28/ELEX20.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "a2bc710e8f79190d64f73889235e6cf1890c0108"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "som",
+      "type": "external",
+      "label": "Som urbano",
+      "sublabel": "sirene, buzina, impacto"
+    },
+    {
+      "id": "capture",
+      "type": "frontend",
+      "label": "Tarefa capture",
+      "sublabel": "4 mics I2S · núcleo 0",
+      "explanation": "Lê os 4 microfones INMP441 pelas duas portas I2S a 16 kHz e enche a janela de áudio. Prioridade 5: nunca perde amostra.",
+      "sources": [
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 307,
+          "end_line": 343,
+          "label": "captureTask"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "firmware.html",
+          "label": "Ciclo de detecção do firmware",
+          "diagram_type": "lifecycle"
+        }
+      ]
+    },
+    {
+      "id": "loop",
+      "type": "frontend",
+      "label": "loop(): classifica",
+      "sublabel": "Edge Impulse + GCC-PHAT",
+      "explanation": "Passa a janela pelo modelo Edge Impulse. Abaixo do limiar, descarta. Som de alerta (urgência > 0) passa pela direção GCC-PHAT em 8 setores. Nunca chama nada que bloqueie na rede.",
+      "sources": [
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 657,
+          "end_line": 685,
+          "label": "handleDetection"
+        },
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 764,
+          "end_line": 779,
+          "label": "loop()"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "firmware.html",
+          "label": "Ciclo de detecção do firmware",
+          "diagram_type": "lifecycle"
+        }
+      ]
+    },
+    {
+      "id": "motor",
+      "type": "frontend",
+      "label": "Tarefa motor",
+      "sublabel": "4 motores PWM · núcleo 1",
+      "explanation": "Única tarefa que toca nos motores. Recebe o pedido mais recente pela fila de uma posição e vibra o setor (diagonal aciona os dois vizinhos) por motor_max_ms.",
+      "sources": [
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 373,
+          "end_line": 442,
+          "label": "motorTask"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "firmware.html",
+          "label": "Ciclo de detecção do firmware",
+          "diagram_type": "lifecycle"
+        }
+      ]
+    },
+    {
+      "id": "net",
+      "type": "frontend",
+      "label": "Tarefa net",
+      "sublabel": "Wi-Fi + MQTT · núcleo 0",
+      "explanation": "Publica detecções e o status (heartbeat) e assina sound/cmd. Sem rede, descarta a detecção e conta em offline_dropped; o resto do sensor segue funcionando.",
+      "sources": [
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 629,
+          "end_line": 654,
+          "label": "netTask"
+        },
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 345,
+          "end_line": 371,
+          "label": "onMqttMessage"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "firmware.html",
+          "label": "Ciclo de detecção do firmware",
+          "diagram_type": "lifecycle"
+        }
+      ]
+    },
+    {
+      "id": "mosquitto",
+      "type": "messagebus",
+      "label": "Mosquitto",
+      "sublabel": "MQTT 1883 com ACL",
+      "explanation": "Usuário device só publica em sound/inference e sound/status; usuário n8n assina sound/# e é o único que publica em sound/cmd.",
+      "sources": [
+        {
+          "path": "mosquitto/acl",
+          "line": 1,
+          "end_line": 19,
+          "label": "ACL"
+        }
+      ]
+    },
+    {
+      "id": "ingest",
+      "type": "backend",
+      "label": "n8n mqtt-ingest",
+      "sublabel": "valida, grava, alerta",
+      "explanation": "Mensagens do MQTT são dados não confiáveis: valida tópico, JSON e faixas e descarta mock. Inferência vai para sound_events (a urgência sai de sound_classes); status registra o device em devices e grava device_status. Com urgência 3, assina o alerta com HMAC e chama o Hermes.",
+      "sources": [
+        {
+          "path": "n8n/workflows/mqtt-ingest.json",
+          "line": 1,
+          "end_line": 40,
+          "label": "workflow"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "sequence.html",
+          "label": "Alerta e comando, passo a passo",
+          "diagram_type": "sequence"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "TimescaleDB",
+      "sublabel": "hypertables, agregado e views",
+      "explanation": "sound_events (90 dias) e device_status (30 dias) são hypertables; sound_events_hourly é o agregado contínuo por hora. devices e sound_classes (urgência por rótulo) completam o banco; device_last_status e sound_events_public (sem raw_json, para o Hermes) são views. Guarda também o banco do n8n e as tabelas internas do Grafana. Sem porta exposta ao host.",
+      "sources": [
+        {
+          "path": "timescaledb/init.sql",
+          "line": 17,
+          "end_line": 63,
+          "label": "sound_events e agregado"
+        },
+        {
+          "path": "timescaledb/db-init.sql",
+          "line": 109,
+          "end_line": 142,
+          "label": "device_status"
+        },
+        {
+          "path": "timescaledb/db-init.sql",
+          "line": 145,
+          "end_line": 158,
+          "label": "permissões e views"
+        }
+      ]
+    },
+    {
+      "id": "grafana",
+      "type": "frontend",
+      "label": "Grafana",
+      "sublabel": "painel, alertas e logs",
+      "explanation": "Duas datasources: TimescaleDB com grafana_ro (painel e os alertas \"sensor sem heartbeat\" e \"ingestão parada\") e Loki (alerta \"container em loop de reinício\"). Guarda o próprio estado no TimescaleDB, numa área que grafana_ro não lê. Só em 127.0.0.1:3000.",
+      "sources": [
+        {
+          "path": "grafana/provisioning/datasources/timescaledb.yaml",
+          "line": 1,
+          "end_line": 22,
+          "label": "TimescaleDB"
+        },
+        {
+          "path": "grafana/provisioning/datasources/loki.yaml",
+          "line": 1,
+          "end_line": 15,
+          "label": "Loki"
+        },
+        {
+          "path": "grafana/provisioning/alerting/elex20.yaml",
+          "line": 1,
+          "end_line": 179,
+          "label": "alertas"
+        }
+      ]
+    },
+    {
+      "id": "dbinit",
+      "type": "backend",
+      "label": "db-init",
+      "sublabel": "a cada subida, idempotente",
+      "explanation": "Roda como superusuário e sai: cria os papéis grafana_ro, n8n_app e hermes_ro com as senhas do secrets-init, o banco do n8n, sound_classes, device_status, as views, as validações e as migrações de rótulos.",
+      "sources": [
+        {
+          "path": "timescaledb/db-init.sql",
+          "line": 1,
+          "end_line": 181,
+          "label": "db-init.sql"
+        },
+        {
+          "path": "docker-compose.yaml",
+          "line": 67,
+          "end_line": 91,
+          "label": "serviço db-init"
+        }
+      ]
+    },
+    {
+      "id": "alloy",
+      "type": "backend",
+      "label": "Alloy",
+      "sublabel": "perfil logs · só Linux",
+      "explanation": "Lê os logs JSON dos containers e o RestartCount de config.v2.json (sem o socket do Docker), apaga segredos das linhas e envia ao Loki com o rótulo service.",
+      "sources": [
+        {
+          "path": "grafana/alloy/config.alloy",
+          "line": 1,
+          "end_line": 106,
+          "label": "config.alloy"
+        }
+      ]
+    },
+    {
+      "id": "loki",
+      "type": "database",
+      "label": "Loki",
+      "sublabel": "logs dos containers",
+      "explanation": "Guarda os logs que o Alloy envia. Sobe sempre, sem porta no host; sem o perfil logs fica vazio.",
+      "sources": [
+        {
+          "path": "grafana/loki/loki-config.yml",
+          "line": 1,
+          "end_line": 35,
+          "label": "loki-config"
+        }
+      ]
+    },
+    {
+      "id": "hermes",
+      "type": "backend",
+      "label": "Hermes",
+      "sublabel": "agente LLM + MCP",
+      "explanation": "Recebe o alerta assinado e entrega texto fixo, sem passar pelo modelo. Responde perguntas com consultas hermes_ro (sound_events_public, device_last_status, sound_classes) e pede comandos ao n8n; nunca fala com o MQTT.",
+      "sources": [
+        {
+          "path": "hermes/config.yaml",
+          "line": 36,
+          "end_line": 73,
+          "label": "MCP e webhook"
+        },
+        {
+          "path": "hermes/mcp/elex_db.py",
+          "line": 187,
+          "end_line": 200,
+          "label": "enviar_comando"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "sequence.html",
+          "label": "Alerta e comando, passo a passo",
+          "diagram_type": "sequence"
+        }
+      ]
+    },
+    {
+      "id": "cmd",
+      "type": "backend",
+      "label": "n8n device-command",
+      "sublabel": "token, chave, faixa",
+      "explanation": "Confere o token do Hermes, o device_id, a chave e a faixa do ajuste antes de publicar em sound/cmd/<device_id>.",
+      "sources": [
+        {
+          "path": "n8n/workflows/device-command.json",
+          "line": 1,
+          "end_line": 40,
+          "label": "Validar comando"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "sequence.html",
+          "label": "Alerta e comando, passo a passo",
+          "diagram_type": "sequence"
+        }
+      ]
+    },
+    {
+      "id": "usuario",
+      "type": "external",
+      "label": "Usuário",
+      "sublabel": "Telegram ou Discord"
+    },
+    {
+      "id": "operador",
+      "type": "external",
+      "label": "Operador",
+      "sublabel": "navegador · 127.0.0.1:3000"
+    }
+  ],
+  "connections": [
+    {
+      "from": "som",
+      "to": "capture",
+      "label": "áudio",
+      "variant": "emphasis"
+    },
+    {
+      "from": "capture",
+      "to": "loop",
+      "label": "janela",
+      "variant": "emphasis"
+    },
+    {
+      "from": "loop",
+      "to": "motor",
+      "label": "pedido de vibração",
+      "variant": "emphasis"
+    },
+    {
+      "from": "loop",
+      "to": "net",
+      "label": "detecção (fila)"
+    },
+    {
+      "from": "net",
+      "to": "mosquitto",
+      "label": "sound/inference · sound/status"
+    },
+    {
+      "from": "mosquitto",
+      "to": "ingest",
+      "label": "assina sound/#"
+    },
+    {
+      "from": "ingest",
+      "to": "db",
+      "label": "INSERT n8n_app"
+    },
+    {
+      "from": "db",
+      "to": "grafana",
+      "label": "SELECT grafana_ro"
+    },
+    {
+      "from": "ingest",
+      "to": "hermes",
+      "label": "urgência 3: HMAC",
+      "variant": "security"
+    },
+    {
+      "from": "hermes",
+      "to": "usuario",
+      "label": "alerta"
+    },
+    {
+      "from": "usuario",
+      "to": "hermes",
+      "label": "pergunta",
+      "variant": "dashed"
+    },
+    {
+      "from": "hermes",
+      "to": "db",
+      "label": "SELECT hermes_ro"
+    },
+    {
+      "from": "hermes",
+      "to": "cmd",
+      "label": "enviar_comando",
+      "variant": "security"
+    },
+    {
+      "from": "cmd",
+      "to": "mosquitto",
+      "label": "sound/cmd",
+      "variant": "dashed"
+    },
+    {
+      "from": "mosquitto",
+      "to": "net",
+      "label": "comando",
+      "variant": "dashed"
+    },
+    {
+      "from": "dbinit",
+      "to": "db",
+      "label": "papéis, tabelas, views",
+      "variant": "dashed"
+    },
+    {
+      "from": "alloy",
+      "to": "loki",
+      "label": "push de logs"
+    },
+    {
+      "from": "loki",
+      "to": "grafana",
+      "label": "LogQL"
+    },
+    {
+      "from": "grafana",
+      "to": "operador",
+      "label": "painel e alertas"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "ESP32-S3 · FreeRTOS",
+      "wraps": ["capture", "loop", "motor", "net"]
+    },
+    {
+      "kind": "region",
+      "label": "Docker Compose · rede monitoring",
+      "wraps": [
+        "mosquitto",
+        "ingest",
+        "db",
+        "grafana",
+        "hermes",
+        "cmd",
+        "dbinit",
+        "alloy",
+        "loki"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Núcleo no dispositivo",
+      "items": [
+        "Captar, classificar, achar a direção e vibrar acontece só no ESP32-S3",
+        "Sem rede o sensor segue vibrando; a detecção é descartada e contada"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Do sensor ao usuário",
+      "items": [
+        "Toda mensagem do MQTT é validada no n8n antes de entrar no banco",
+        "Só urgência 3 vira alerta, assinado com HMAC, no Telegram ou Discord"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Banco e observabilidade",
+      "items": [
+        "Hypertables com retenção (90 e 30 dias) e agregado por hora para o painel",
+        "Grafana alerta sensor sem heartbeat, ingestão parada e container reiniciando"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Limites de segurança",
+      "items": [
+        "Só o n8n publica em sound/cmd; o Hermes pede pelo webhook com token",
+        "Banco sem porta no host; n8n e Grafana só em 127.0.0.1"
+      ]
+    }
+  ]
+}
