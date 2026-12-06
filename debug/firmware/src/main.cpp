@@ -101,10 +101,11 @@ static void captureTask(void*) {
         if (frames == 0) continue;
 
         for (size_t f = 0; f < frames; f++) {
-            ch[0][f] = toSample16(b0[2 * f]);      // frente
-            ch[2][f] = toSample16(b0[2 * f + 1]);  // trás
-            ch[1][f] = toSample16(b1[2 * f]);      // direita
-            ch[3][f] = toSample16(b1[2 * f + 1]);  // esquerda
+            // Ordem do buffer no ESP32-S3: slot direito primeiro (igual ao firmware principal).
+            ch[0][f] = toSample16(b0[2 * f + 1]);  // frente
+            ch[2][f] = toSample16(b0[2 * f]);      // trás
+            ch[1][f] = toSample16(b1[2 * f + 1]);  // direita
+            ch[3][f] = toSample16(b1[2 * f]);      // esquerda
         }
         xSemaphoreTake(statsLock, portMAX_DELAY);
         for (int c = 0; c < kNumMics; c++) stats[c].add(ch[c], frames);
