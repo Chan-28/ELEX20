@@ -74,6 +74,14 @@ def test_toque_identifica_o_canal_que_se_destaca():
     assert mic_check.canal_do_toque(canais) is None
 
 
+def test_toque_desconta_o_ruido_de_cada_canal():
+    base = {"front": -23.0, "right": -48.0, "back": -25.0, "left": -30.0}
+    silencio = [canal(n, peak=base[n]) for n in mic_check.CANAIS]
+    assert mic_check.canal_do_toque(silencio, base) is None  # microfone ruidoso não ganha sozinho
+    toque_fraco = [canal(n, peak=base[n] + (20.0 if n == "right" else 1.0)) for n in mic_check.CANAIS]
+    assert mic_check.canal_do_toque(toque_fraco, base) == "right"  # -28 dBFS, abaixo do limite absoluto
+
+
 def quadro(amostras: np.ndarray, soma_errada=False) -> bytes:
     dados = amostras.astype("<i2").tobytes()
     soma = (sum(dados) + (1 if soma_errada else 0)) & 0xFFFF
