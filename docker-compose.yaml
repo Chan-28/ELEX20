@@ -38,7 +38,7 @@ services:
       - sec_n8n_command:/secrets/n8n_command
 
   timescaledb:
-    image: timescale/timescaledb:2.32.1-pg16@sha256:5d7a2f9d9d593315368338aa6054fda37d7707b4a12a912e30dcb7523385e2b4
+    image: timescale/timescaledb:2.32.2-pg16@sha256:6f3411aa5a369291e3962b5cfc0d17eafb2da95d4f14ee15bdea09c570845f58
     container_name: timescaledb
     logging: *logging
     restart: unless-stopped
@@ -65,7 +65,7 @@ services:
   # Aplica papéis de privilégio mínimo (grafana_ro, n8n_app), o banco do n8n e as
   # restrições de dados. Idempotente: roda a cada `up`, em volumes novos e antigos.
   db-init:
-    image: timescale/timescaledb:2.32.1-pg16@sha256:5d7a2f9d9d593315368338aa6054fda37d7707b4a12a912e30dcb7523385e2b4
+    image: timescale/timescaledb:2.32.2-pg16@sha256:6f3411aa5a369291e3962b5cfc0d17eafb2da95d4f14ee15bdea09c570845f58
     container_name: db-init
     logging: *logging
     restart: "no"
