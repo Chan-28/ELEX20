@@ -179,14 +179,24 @@ def diagnostico_portas(dados: dict, anterior: dict | None) -> list[str]:
     return linhas
 
 
-def canal_do_toque(canais: list[dict]) -> str | None:
-    """Canal que se destaca no pico (um toque perto de um microfone), ou None."""
-    ordenados = sorted(canais, key=lambda c: c["peak"], reverse=True)
-    if len(ordenados) < 2 or ordenados[0]["peak"] < TOQUE_MIN_PICO_DBFS:
+def canal_do_toque(canais: list[dict], base: dict[str, float] | None = None) -> str | None:
+    """Canal que se destaca no pico (um toque perto de um microfone), ou None.
+
+    Com `base` (pico de cada canal em silêncio), compara a subida de cada canal sobre o próprio
+    ruído: um microfone ruidoso não "ganha" sozinho e um fraco ainda é reconhecido.
+    """
+    if base is None:
+        subida = {c["name"]: c["peak"] for c in canais}
+        if max(subida.values(), default=-999.0) < TOQUE_MIN_PICO_DBFS:
+            return None
+    else:
+        subida = {c["name"]: c["peak"] - base.get(c["name"], -120.0) for c in canais}
+    ordenados = sorted(subida, key=subida.get, reverse=True)
+    if len(ordenados) < 2 or (base is not None and subida[ordenados[0]] < TOQUE_MARGEM_DB):
         return None
-    if ordenados[0]["peak"] - ordenados[1]["peak"] < TOQUE_MARGEM_DB:
+    if subida[ordenados[0]] - subida[ordenados[1]] < TOQUE_MARGEM_DB:
         return None
-    return ordenados[0]["name"]
+    return ordenados[0]
 
 
 @dataclass
@@ -297,6 +307,18 @@ def relatorios(conexao):
             yield dados
 
 
+def descartar_atrasados(conexao, folga: float = 0.5, limite: float = 60.0) -> None:
+    """Joga fora os relatórios acumulados: pela USB nativa a placa guarda dezenas de segundos deles.
+
+    Acabou o atraso quando a serial fica `folga` segundos sem linha (o firmware manda uma por segundo).
+    """
+    fim = time.monotonic() + limite
+    ultima = time.monotonic()
+    while time.monotonic() < fim and time.monotonic() - ultima < folga:
+        if conexao.readline():
+            ultima = time.monotonic()
+
+
 def cmd_report(args) -> int:
     conexao = abrir_porta(args.port, args.baud)
     comando(conexao, "stop")
@@ -323,12 +345,19 @@ def cmd_tap(args) -> int:
     fonte = relatorios(conexao)
     erros = 0
     print("Fique em silêncio e bata de leve com o dedo em cada microfone quando pedir.")
+    print("Medindo o ruído de cada microfone (3 s, não toque na placa)...")
+    descartar_atrasados(conexao)
+    base: dict[str, float] = {}
+    for _ in range(3):
+        for c in next(fonte)["ch"]:
+            base[c["name"]] = max(base.get(c["name"], -120.0), c["peak"])
     for esperado in CANAIS:
+        descartar_atrasados(conexao)  # senão o veredito sai de um relatório antigo, antes do toque
         print(f"\n→ Bata no microfone da {NOMES_PT[esperado].upper()} (até 6 s)...")
         prazo = time.monotonic() + 6
         achado = None
         while time.monotonic() < prazo and achado is None:
-            achado = canal_do_toque(next(fonte)["ch"])
+            achado = canal_do_toque(next(fonte)["ch"], base)
         if achado is None:
             print(f"  [erro] nenhum canal se destacou: o microfone da {NOMES_PT[esperado]} pode estar morto")
             erros += 1

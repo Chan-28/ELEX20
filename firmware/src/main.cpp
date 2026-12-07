@@ -317,10 +317,11 @@ static void captureTask(void*) {
 
         AudioWindow& w = windows[writeWin];
         for (size_t f = 0; f < frames; f++) {
-            const int16_t front = toSample16(b0[2 * f]);
-            const int16_t back  = toSample16(b0[2 * f + 1]);
-            const int16_t right = toSample16(b1[2 * f]);
-            const int16_t left  = toSample16(b1[2 * f + 1]);
+            // No ESP32-S3 o slot direito (L/R em VDD) vem primeiro no buffer: medido na bancada.
+            const int16_t front = toSample16(b0[2 * f + 1]);
+            const int16_t back  = toSample16(b0[2 * f]);
+            const int16_t right = toSample16(b1[2 * f + 1]);
+            const int16_t left  = toSample16(b1[2 * f]);
             w.ch[0][idx] = front;
             w.ch[1][idx] = right;
             w.ch[2][idx] = back;
