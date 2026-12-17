@@ -1,0 +1,7 @@
+# Site do GitHub Pages com os guias desta pasta. O GitHub monta o site sozinho a cada push
+# na main, com o Jekyll, depois de ligar em Settings > Pages: "Deploy from a branch",
+# branch main, pasta /docs. Links entre os .md viram links entre as páginas.
+title: ELEX20
+description: Wearable de percepção sonora com ESP32-S3, guias de instalação, debug e referência
+lang: pt-BR
+theme: jekyll-theme-primer
