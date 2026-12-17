@@ -206,14 +206,14 @@ def treina(cfg, mfe, idx_tr, y, n, epocas, sem, alvo=None, ckpt: Path | None = N
         modelo.load_state_dict(c["modelo"])
         opt.load_state_dict(c["opt"])
         sch.load_state_dict(c["sch"])
-        gen.set_state(c["gen"])
+        gen.set_state(c["gen"].cpu())
         torch.set_rng_state(c["rng"].cpu())
         if c.get("rng_cuda") is not None:
             torch.cuda.set_rng_state(c["rng_cuda"].cpu())
         inicio = c["epoca"]
     for ep in range(inicio, epocas):
         modelo.train()
-        ordem = tr[torch.randperm(len(tr), generator=gen)]
+        ordem = tr[torch.randperm(len(tr), generator=gen, device=DEV)]
         for k in range(passos):
             b = ordem[k * LOTE : (k + 1) * LOTE]
             x = mfe[b].float() / 256
