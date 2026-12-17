@@ -6,6 +6,10 @@ Toda release precisa de uma seção aqui antes da tag: o workflow de release fal
 
 ## [Não lançado]
 
+### Adicionado
+
+- Experimento de destilação do classificador embarcado (`training/distill/`): o professor YAMNet+MLP ensina uma CNN pequena sobre as features MFE do Edge Impulse, extraídas no host pelo próprio SDK. Na validação cruzada por autor, o aluno destilado não superou o treinado só com rótulos (IC 95% pareado inclui zero nas duas sementes), então o teste reservado não foi aberto e o modelo da placa não muda. Protocolo e resultados no `README.md` da pasta.
+
 ## [1.3.0] - 2026-11-08
 
 Corrige o texto dos alertas do Grafana, que falhava nos três alertas (o executável da v1.2.0 ainda tem esse problema), elimina o heartbeat falso de sensores desligados e permite conectar o sensor a redes Wi-Fi institucionais, como o eduroam.
