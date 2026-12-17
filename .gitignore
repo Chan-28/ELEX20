@@ -21,3 +21,6 @@ firmware/*.pem
 
 # Artefatos gerados por ferramentas de diagrama e de sessão
 .archify/
+
+# Binário gerado por training/distill/build_ei_features.sh
+training/distill/build/
