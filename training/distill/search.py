@@ -314,24 +314,25 @@ class Busca:
 
 
 def estado(busca: Busca) -> tuple[dict, set]:
-    """Retoma: a melhor confirmada e as já triadas, a partir do log."""
-    atual, vistas = dict(INICIAL), set()
+    """Retoma pelo log: a melhor confirmada e as que já foram a atual (essas não voltam como candidatas).
+
+    A triagem e a confirmação ficam em cache, então refazer a rodada interrompida não treina de novo.
+    """
+    atual, antigas = dict(INICIAL), {chave(INICIAL)}
     if busca.log.exists():
         for linha in busca.log.read_text().splitlines():
             r = json.loads(linha)
-            if r["evento"] == "triagem":
-                vistas.add(chave(r["cfg"]))
             if r["evento"] == "promovida":
                 atual = r["cfg"]
-    return atual, vistas
+                antigas.add(chave(atual))
+    return atual, antigas
 
 
 def busca(v3: Path, rodadas: int, orc: dict, epocas: int) -> None:
     b = Busca(v3, epocas)
-    atual, vistas = estado(b)
-    vistas.add(chave(atual))
+    atual, antigas = estado(b)
     for rodada in range(rodadas):
-        cands = [c for c in vizinhas(atual) if chave(c) not in vistas and cabe(c, orc)]
+        cands = [c for c in vizinhas(atual) if chave(c) not in antigas and cabe(c, orc)]
         if not cands:
             b.registra(evento="fim", motivo="sem vizinhas dentro do orçamento", cfg=atual)
             return
@@ -339,7 +340,6 @@ def busca(v3: Path, rodadas: int, orc: dict, epocas: int) -> None:
         tri = []
         for c in cands:
             r = b.triagem(c)
-            vistas.add(chave(c))
             tri.append((r["sens"], r["acerto_janela"], c))
             b.registra(
                 evento="triagem",
@@ -359,6 +359,7 @@ def busca(v3: Path, rodadas: int, orc: dict, epocas: int) -> None:
             b.registra(evento="confirmacao", rodada=rodada, cfg=c, passou=passou, res=res)
             if passou:
                 atual, promovida = c, True
+                antigas.add(chave(c))
                 b.registra(evento="promovida", rodada=rodada, cfg=c, custo=custo(c))
                 break
         if not promovida:
