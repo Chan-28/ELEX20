@@ -2,11 +2,12 @@
 
 Programas para testar o ELEX20 por partes: o hardware do sensor na bancada e o pipeline sem a placa. Nada aqui vai para o sensor em uso nem sobe com a stack.
 
-| Ferramenta                                 | Precisa de                          | Para quê                                                                          |
-| ------------------------------------------ | ----------------------------------- | --------------------------------------------------------------------------------- |
-| [`firmware/`](firmware/) + `mic_check.py`  | Placa na USB                        | Qualidade dos 4 microfones, ordem dos canais, gravação em WAV e teste dos motores |
-| [`simulate_sensor.py`](simulate_sensor.py) | Stack no ar                         | Sensores falsos no MQTT para testar n8n, banco, Grafana, alertas e Hermes         |
-| [`sensor_health.py`](sensor_health.py)     | Stack no ar com heartbeats gravados | Saúde de cada sensor: reinícios, latência, memória, pilha, rede e temperatura     |
+| Ferramenta                                         | Precisa de                          | Para quê                                                                                       |
+| -------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [`firmware/`](firmware/) + `mic_check.py`          | Placa na USB                        | Qualidade dos 4 microfones, ordem dos canais, gravação em WAV e teste dos motores              |
+| [`simulate_sensor.py`](simulate_sensor.py)         | Stack no ar                         | Sensores falsos no MQTT para testar n8n, banco, Grafana, alertas e Hermes                      |
+| [`sensor_health.py`](sensor_health.py)             | Stack no ar com heartbeats gravados | Saúde de cada sensor: reinícios, latência, memória, pilha, rede e temperatura                  |
+| [`collect_diagnostics.py`](collect_diagnostics.py) | Docker da stack                     | Um arquivo com versão, containers, logs recentes e saúde dos sensores, para anexar a uma issue |
 
 Os scripts falam com o Docker da stack. Sem o direnv, exporte antes `DOCKER_HOST=unix:///var/run/docker.sock`, ou eles vão procurar os containers no Docker Desktop.
 
@@ -16,6 +17,12 @@ O firmware de bancada lê os microfones exatamente como o firmware principal (me
 
 ```bash
 cd debug/firmware && pio run -t upload && cd ../..
+```
+
+Sem o PlatformIO, use o `elex20-bench-firmware-esp32s3-<versão>.bin` da [página de releases](https://github.com/Chan-28/ELEX20/releases): é o mesmo firmware numa imagem só, gravada no endereço 0x0.
+
+```bash
+esptool.py --chip esp32s3 --port /dev/ttyUSB0 write_flash 0x0 elex20-bench-firmware-esp32s3-vX.Y.Z.bin
 ```
 
 ```bash
@@ -74,3 +81,13 @@ uv run python debug/sensor_health.py --hours 24
 ```
 
 Resume os heartbeats de cada sensor e aponta problemas: reinícios, períodos fora do ar, janelas mais lentas que os 975 ms de áudio, menor heap livre caindo (vazamento), pouca folga de pilha, reconexões frequentes, Wi-Fi fraco e calor. Para um teste de longa duração, deixe o sensor ligado um ou mais dias e rode com `--hours` cobrindo o período. Sai com código 1 se houver problema, o que permite usá-lo num cron.
+
+## Diagnóstico para uma issue
+
+```bash
+uv run python debug/collect_diagnostics.py
+```
+
+Grava `elex20-diagnostics-<data>.txt` com a versão do ELEX20 (`git describe`), o sistema, as versões do Docker e do Compose, o estado dos containers, as últimas 200 linhas de log de cada um (`--tail`) e a saúde dos sensores nas últimas 24 h (`--hours`). Anexe o arquivo à issue em vez de copiar trechos de log.
+
+Senhas, tokens, usuários e e-mails do `.env` e do `firmware/.env` viram `[REDACTED]`, assim como senhas em URLs, cabeçalhos `Authorization` e trechos como `password=...`. Leia o arquivo antes de publicar: um log pode trazer algo que o filtro não conhece.
