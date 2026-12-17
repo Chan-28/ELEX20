@@ -82,7 +82,7 @@ A escala é a do firmware: 0 dBFS é o limite do int16 depois do ganho de 4x (`>
 | Zumbido                | abaixo de -10 dB                           | 50/60 Hz da fonte ou do aterramento              |
 | Diferença entre canais | até 6 dB, com o mesmo som chegando a todos | Microfone fraco ou furo tampado: piora a direção |
 
-`short_reads` crescendo indica que as duas portas I2S entregam blocos desiguais: confira BCLK (GPIO 4) e WS (GPIO 5) e a configuração mestre/escravo.
+`short_reads` crescendo indica que as duas portas I2S entregam blocos desiguais: confira BCLK (GPIO 8) e WS (GPIO 5) e a configuração mestre/escravo.
 
 Outros modos: `tap` confere a ordem dos canais; `record` grava WAV (4 canais ou a mistura mono que vai para o modelo, `--channels 1`); `analyze` analisa um WAV. A transmissão usa 2 Mbaud; com quadros corrompidos, use `--channels 1` ou um baud menor.
 

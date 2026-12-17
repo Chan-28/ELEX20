@@ -9,6 +9,21 @@ Toda release precisa de uma seção aqui antes da tag: o workflow de release fal
 ### Adicionado
 
 - Experimento de destilação do classificador embarcado (`training/distill/`): o professor YAMNet+MLP ensina uma CNN pequena sobre as features MFE do Edge Impulse, extraídas no host pelo próprio SDK. Na validação cruzada por autor, o aluno destilado não superou o treinado só com rótulos (IC 95% pareado inclui zero nas duas sementes), então o teste reservado não foi aberto e o modelo da placa não muda. Protocolo e resultados no `README.md` da pasta.
+- O sensor guarda até quatro redes Wi-Fi e tenta cada uma até conectar, começando pela última que funcionou: o mesmo firmware serve em casa e na universidade. As extras usam o prefixo `WIFI2_` a `WIFI4_` no `firmware/.env`, e cada uma pode ser institucional e ter o próprio IP do servidor (`WIFI2_MQTT_HOST`). Cada rede tem 15 s para conectar; o recuo de 15 s a 2 min vale entre as rodadas.
+- O instalador pergunta o Wi-Fi institucional (usuário, identidade, PEAP ou TTLS e o certificado, que ele copia para `firmware/`) e uma segunda rede, na tela cheia e no modo texto.
+- `./install.sh --wifi` (ou `install.bat --wifi`): troca as redes do sensor ou só confere o IP do servidor depois de mudar de rede, faz o broker escutar no IP atual (`MQTT_BIND`), reinicia o Mosquitto e grava a placa pela USB.
+
+### Alterado
+
+- O `firmware/load_env.py` gera o cabeçalho `wifi_networks.h` no lugar das macros `WIFI_SSID`, `WIFI_PASS` e `WIFI_EAP_*`, e recusa senha de rede doméstica com menos de 8 caracteres.
+- O `mic_check.py report` mostra "sem amostras" quando a placa não lê áudio, em vez de "canal morto", e um diagnóstico com os bytes de cada porta I2S e se os pinos SCK e WS oscilam, para separar solda de firmware.
+- O relógio I2S dos microfones (SCK/BCLK) sai do GPIO 4 para o GPIO 8, no firmware principal, no de bancada e nas tabelas de ligação.
+- As dependências de JS (commitlint, ESLint, Prettier, Husky) passam a usar o pnpm: `pnpm install` no lugar de `npm install`, `pnpm-lock.yaml` no lugar do `package-lock.json`, e os hooks do Husky rodam com `pnpm exec`.
+
+### Corrigido
+
+- O painel "Últimos eventos" do Grafana não mostrava a direção do som, que o banco já gravava. Agora exibe a direção (N a NO), o ângulo, a confiança da direção e a urgência.
+- Os quatro microfones ficavam mudos: ao devolver a entrada dos pinos SCK e WS, o firmware (principal e de bancada) trocava a saída do relógio I2S por GPIO comum em 0. A porta escrava passa a ser instalada antes da mestra, e só a entrada dos dois pinos é religada.
 
 ## [1.3.0] - 2026-11-08
 

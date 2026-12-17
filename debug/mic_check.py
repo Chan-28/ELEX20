@@ -118,6 +118,9 @@ def avaliar(canais: list[dict], sala_silenciosa: bool = False) -> list[Achado]:
     vivos = []
     for c in canais:
         nome = c["name"]
+        if c.get("n") == 0:
+            achados.append(Achado(nome, "erro", "sem amostras: a placa não leu áudio (veja o diagnóstico das portas)"))
+            continue
         if c["zero"] >= MORTO_ZERO_PCT or c["rms"] <= MORTO_RMS_DBFS:
             achados.append(Achado(nome, "erro", "canal morto: confira solda, pino SD, L/R e alimentação"))
             continue
@@ -152,14 +155,48 @@ def avaliar(canais: list[dict], sala_silenciosa: bool = False) -> list[Achado]:
     return achados
 
 
-def canal_do_toque(canais: list[dict]) -> str | None:
-    """Canal que se destaca no pico (um toque perto de um microfone), ou None."""
-    ordenados = sorted(canais, key=lambda c: c["peak"], reverse=True)
-    if len(ordenados) < 2 or ordenados[0]["peak"] < TOQUE_MIN_PICO_DBFS:
+def diagnostico_portas(dados: dict, anterior: dict | None) -> list[str]:
+    """Explica por que uma porta I2S não entrega áudio, a partir de dois relatórios seguidos."""
+    if anterior is None or "port0" not in dados or "port0" not in anterior:
+        return []
+    # contadores do firmware são uint32 desde o boot
+    p0 = (dados["port0"] - anterior["port0"]) % 2**32
+    p1 = (dados["port1"] - anterior["port1"]) % 2**32
+    if p0 > 0 and p1 > 0:
+        return []
+    linhas = [f"porta 0 (frente/trás): {p0} bytes; porta 1 (direita/esquerda): {p1} bytes desde o último relatório"]
+    parados = [nome for nome, chave in (("SCK", "sck_toggles"), ("WS", "ws_toggles")) if dados[chave] == 0]
+    if parados:
+        linhas.append(
+            f"o pino {' e '.join(parados)} está parado: o relógio não chega ao fio. Com o firmware no pino certo, "
+            "é curto ou solda nesse fio: meça contra GND e 3,3 V com a placa desligada"
+        )
+    else:
+        linhas.append(
+            "SCK e WS estão oscilando, mas uma porta não recebe dados: o relógio sai da placa, "
+            "então o problema é no firmware (roteamento interno do I2S), não na solda"
+        )
+    return linhas
+
+
+def canal_do_toque(canais: list[dict], base: dict[str, float] | None = None) -> str | None:
+    """Canal que se destaca no pico (um toque perto de um microfone), ou None.
+
+    Com `base` (pico de cada canal em silêncio), compara a subida de cada canal sobre o próprio
+    ruído: um microfone ruidoso não "ganha" sozinho e um fraco ainda é reconhecido.
+    """
+    if base is None:
+        subida = {c["name"]: c["peak"] for c in canais}
+        if max(subida.values(), default=-999.0) < TOQUE_MIN_PICO_DBFS:
+            return None
+    else:
+        subida = {c["name"]: c["peak"] - base.get(c["name"], -120.0) for c in canais}
+    ordenados = sorted(subida, key=subida.get, reverse=True)
+    if len(ordenados) < 2 or (base is not None and subida[ordenados[0]] < TOQUE_MARGEM_DB):
         return None
-    if ordenados[0]["peak"] - ordenados[1]["peak"] < TOQUE_MARGEM_DB:
+    if subida[ordenados[0]] - subida[ordenados[1]] < TOQUE_MARGEM_DB:
         return None
-    return ordenados[0]["name"]
+    return ordenados[0]
 
 
 @dataclass
@@ -270,15 +307,31 @@ def relatorios(conexao):
             yield dados
 
 
+def descartar_atrasados(conexao, folga: float = 0.5, limite: float = 60.0) -> None:
+    """Joga fora os relatórios acumulados: pela USB nativa a placa guarda dezenas de segundos deles.
+
+    Acabou o atraso quando a serial fica `folga` segundos sem linha (o firmware manda uma por segundo).
+    """
+    fim = time.monotonic() + limite
+    ultima = time.monotonic()
+    while time.monotonic() < fim and time.monotonic() - ultima < folga:
+        if conexao.readline():
+            ultima = time.monotonic()
+
+
 def cmd_report(args) -> int:
     conexao = abrir_porta(args.port, args.baud)
     comando(conexao, "stop")
     leituras_curtas = None
+    anterior = None
     try:
         for dados in relatorios(conexao):
             print(f"\n── {time.strftime('%H:%M:%S')} ──")
             achados = avaliar(dados["ch"], args.quiet_room)
             imprimir_tabela(dados["ch"], achados)
+            for linha in diagnostico_portas(dados, anterior):
+                print(f"  [diagnóstico] {linha}")
+            anterior = dados
             if leituras_curtas is not None and dados["short_reads"] > leituras_curtas:
                 print("  [aviso] as duas portas I2S entregaram blocos de tamanhos diferentes: confira BCLK/WS")
             leituras_curtas = dados["short_reads"]
@@ -292,12 +345,19 @@ def cmd_tap(args) -> int:
     fonte = relatorios(conexao)
     erros = 0
     print("Fique em silêncio e bata de leve com o dedo em cada microfone quando pedir.")
+    print("Medindo o ruído de cada microfone (3 s, não toque na placa)...")
+    descartar_atrasados(conexao)
+    base: dict[str, float] = {}
+    for _ in range(3):
+        for c in next(fonte)["ch"]:
+            base[c["name"]] = max(base.get(c["name"], -120.0), c["peak"])
     for esperado in CANAIS:
+        descartar_atrasados(conexao)  # senão o veredito sai de um relatório antigo, antes do toque
         print(f"\n→ Bata no microfone da {NOMES_PT[esperado].upper()} (até 6 s)...")
         prazo = time.monotonic() + 6
         achado = None
         while time.monotonic() < prazo and achado is None:
-            achado = canal_do_toque(next(fonte)["ch"])
+            achado = canal_do_toque(next(fonte)["ch"], base)
         if achado is None:
             print(f"  [erro] nenhum canal se destacou: o microfone da {NOMES_PT[esperado]} pode estar morto")
             erros += 1

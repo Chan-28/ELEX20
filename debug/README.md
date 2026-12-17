@@ -24,6 +24,7 @@ uv run --group debug python debug/mic_check.py report --port /dev/ttyUSB0 --quie
 
 Mostra, por canal, o nível RMS e de pico em dBFS, o offset DC, a saturação, as amostras zeradas e o zumbido de 50/60 Hz, com um veredito:
 
+- **sem amostras:** a placa não leu áudio nenhum. O `[diagnóstico]` abaixo da tabela diz quantos bytes cada porta I2S entregou e se os pinos SCK e WS oscilam: pino parado é curto ou solda nesse fio; pinos oscilando com uma porta vazia é problema no firmware.
 - **canal morto:** tudo zero ou sem ruído nenhum. Confira solda, pino SD, pino L/R e alimentação.
 - **saturando:** amostras no limite. Som alto demais ou ganho alto (`>>14` no firmware).
 - **zumbido forte:** a rede elétrica entrando pela fonte ou pelo aterramento.

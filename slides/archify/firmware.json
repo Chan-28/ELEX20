@@ -1,0 +1,223 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Firmware: ciclo de uma janela de áudio",
+    "output": "firmware.html",
+    "quality_profile": "showcase",
+    "locale": "pt-BR",
+    "repository": {
+      "url": "https://github.com/Chan-28/ELEX20.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "a2bc710e8f79190d64f73889235e6cf1890c0108"
+    }
+  },
+  "mainPath": [
+    "ouvindo",
+    "classificando",
+    "direcao",
+    "vibrando",
+    "publicando",
+    "publicada"
+  ],
+  "states": [
+    {
+      "id": "ouvindo",
+      "type": "start",
+      "label": "Ouvindo",
+      "sublabel": "capture",
+      "step": "01",
+      "sources": [
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 307,
+          "end_line": 343,
+          "label": "captureTask"
+        }
+      ]
+    },
+    {
+      "id": "classificando",
+      "type": "decision",
+      "label": "Classificando",
+      "sublabel": "Edge Impulse",
+      "step": "02",
+      "sources": [
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 657,
+          "end_line": 666,
+          "label": "limiar e urgência"
+        }
+      ]
+    },
+    {
+      "id": "direcao",
+      "type": "decision",
+      "label": "Direção",
+      "sublabel": "GCC-PHAT",
+      "step": "03",
+      "sources": [
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 668,
+          "end_line": 677,
+          "label": "doa_estimate"
+        }
+      ]
+    },
+    {
+      "id": "vibrando",
+      "type": "active",
+      "label": "Vibrando",
+      "sublabel": "tarefa motor",
+      "step": "04",
+      "sources": [
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 423,
+          "end_line": 442,
+          "label": "motorTrigger"
+        }
+      ]
+    },
+    {
+      "id": "publicando",
+      "type": "active",
+      "label": "Publicando",
+      "sublabel": "tarefa net",
+      "step": "05",
+      "sources": [
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 640,
+          "end_line": 647,
+          "label": "fila de detecções"
+        }
+      ]
+    },
+    {
+      "id": "publicada",
+      "type": "success",
+      "label": "Publicada",
+      "sublabel": "sound/inference",
+      "step": "06"
+    },
+    {
+      "id": "descartada",
+      "type": "failure",
+      "label": "Descartada",
+      "sublabel": "conta offline_dropped",
+      "sources": [
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 646,
+          "end_line": 646,
+          "label": "offline_dropped"
+        }
+      ]
+    },
+    {
+      "id": "ignorada",
+      "type": "neutral",
+      "label": "Abaixo do limiar",
+      "sublabel": "janela ignorada"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t1",
+      "from": "ouvindo",
+      "to": "classificando",
+      "label": "janela"
+    },
+    {
+      "id": "t2",
+      "from": "classificando",
+      "to": "direcao",
+      "label": "alerta"
+    },
+    {
+      "id": "t3",
+      "from": "direcao",
+      "to": "vibrando",
+      "label": "válida",
+      "variant": "emphasis"
+    },
+    {
+      "id": "t4",
+      "from": "vibrando",
+      "to": "publicando",
+      "label": "na fila"
+    },
+    {
+      "id": "t5",
+      "from": "publicando",
+      "to": "publicada",
+      "label": "ok"
+    },
+    {
+      "id": "t6",
+      "from": "publicada",
+      "to": "ouvindo",
+      "label": "próxima janela"
+    },
+    {
+      "id": "t7",
+      "from": "classificando",
+      "to": "ignorada",
+      "label": "confiança baixa"
+    },
+    {
+      "id": "t8",
+      "from": "ignorada",
+      "to": "ouvindo",
+      "label": "próxima janela"
+    },
+    {
+      "id": "t9",
+      "from": "classificando",
+      "to": "publicando",
+      "label": "sem urgência"
+    },
+    {
+      "id": "t10",
+      "from": "direcao",
+      "to": "publicando",
+      "label": "direção inválida"
+    },
+    {
+      "id": "t11",
+      "from": "publicando",
+      "to": "descartada",
+      "label": "sem rede",
+      "variant": "security"
+    },
+    {
+      "id": "t12",
+      "from": "descartada",
+      "to": "ouvindo",
+      "label": "continua ouvindo"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Rede fora do caminho do som",
+      "items": [
+        "A vibração é pedida antes da publicação e não espera a rede",
+        "Sem rede, só a publicação falha; o sensor segue vibrando"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Caminho principal",
+      "items": [
+        "janela: a tarefa capture encheu a janela de áudio",
+        "alerta: urgência > 0 e DOA ligada; válida: o GCC-PHAT achou o setor",
+        "na fila: o loop() deixou o pedido para a tarefa motor e segue"
+      ]
+    }
+  ]
+}

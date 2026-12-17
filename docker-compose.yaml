@@ -38,7 +38,7 @@ services:
       - sec_n8n_command:/secrets/n8n_command
 
   timescaledb:
-    image: timescale/timescaledb:2.31.0-pg16@sha256:322ae364eca3321cf2a48f1ef31213b87843413b3cf8feeebf54e999a26bb731
+    image: timescale/timescaledb:2.32.2-pg16@sha256:6f3411aa5a369291e3962b5cfc0d17eafb2da95d4f14ee15bdea09c570845f58
     container_name: timescaledb
     logging: *logging
     restart: unless-stopped
@@ -65,7 +65,7 @@ services:
   # Aplica papéis de privilégio mínimo (grafana_ro, n8n_app), o banco do n8n e as
   # restrições de dados. Idempotente: roda a cada `up`, em volumes novos e antigos.
   db-init:
-    image: timescale/timescaledb:2.31.0-pg16@sha256:322ae364eca3321cf2a48f1ef31213b87843413b3cf8feeebf54e999a26bb731
+    image: timescale/timescaledb:2.32.2-pg16@sha256:6f3411aa5a369291e3962b5cfc0d17eafb2da95d4f14ee15bdea09c570845f58
     container_name: db-init
     logging: *logging
     restart: "no"
@@ -131,7 +131,7 @@ services:
         condition: service_healthy
 
   ollama:
-    image: ollama/ollama:0.40.14@sha256:ebaef4f4c5d93660e1f25f8ad085a112f51ccfb0e8458073e71793959dba91c9
+    image: ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
     container_name: ollama
     logging: *logging
     restart: unless-stopped
@@ -142,7 +142,7 @@ services:
       - monitoring
 
   lightpanda:
-    image: lightpanda/browser:1.0.2@sha256:5d1d724c476957d8c2f8393a51fd089477523b0e5aa9c783c48688785d934fb9
+    image: lightpanda/browser:1.0.6@sha256:5155055fcc17f274052b39b434eb34857fb6874bc5883ddce229168becbb0910
     container_name: lightpanda
     logging: *logging
     restart: unless-stopped
@@ -164,7 +164,7 @@ services:
     restart: "no"
 
   hermes-agent:
-    image: nousresearch/hermes-agent:v0.22.6@sha256:d27689bc6e8581ec884a7227c9101fdaebf6c853cff8859020dac14f21452b4d
+    image: nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
     container_name: hermes-agent
     logging: *logging
     restart: unless-stopped
@@ -231,7 +231,7 @@ services:
         condition: service_started
 
   grafana:
-    image: grafana/grafana:13.3.0@sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
     container_name: grafana
     logging: *logging
     restart: unless-stopped
@@ -271,7 +271,7 @@ services:
         condition: service_completed_successfully
 
   loki:
-    image: grafana/loki:3.7.9@sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
     container_name: loki
     logging: *logging
     restart: unless-stopped
@@ -284,7 +284,7 @@ services:
       - monitoring
 
   alloy:
-    image: grafana/alloy:v1.21.3@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
+    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
     container_name: alloy
     logging: *logging
     restart: unless-stopped
@@ -305,7 +305,7 @@ services:
       - loki
 
   mosquitto:
-    image: eclipse-mosquitto:2.1.2-alpine@sha256:860aeb5d63ce509508f6dcfb2bc8a1c1dd2bc60555b562b45ce90e52d8dabb0f
+    image: eclipse-mosquitto:2.1.4-alpine@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4
     container_name: mosquitto
     logging: *logging
     restart: unless-stopped

@@ -1,0 +1,267 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Alerta, comando e heartbeat, passo a passo",
+    "output": "sequence.html",
+    "quality_profile": "showcase",
+    "locale": "pt-BR",
+    "repository": {
+      "url": "https://github.com/Chan-28/ELEX20.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "a2bc710e8f79190d64f73889235e6cf1890c0108"
+    }
+  },
+  "participants": [
+    {
+      "id": "esp",
+      "type": "frontend",
+      "label": "ESP32-S3",
+      "sublabel": "tarefa net",
+      "sources": [
+        {
+          "path": "firmware/src/main.cpp",
+          "line": 629,
+          "end_line": 654,
+          "label": "netTask"
+        }
+      ]
+    },
+    {
+      "id": "mqtt",
+      "type": "messagebus",
+      "label": "Mosquitto",
+      "sublabel": "ACL",
+      "sources": [
+        {
+          "path": "mosquitto/acl",
+          "line": 1,
+          "end_line": 19,
+          "label": "ACL"
+        }
+      ]
+    },
+    {
+      "id": "n8n",
+      "type": "backend",
+      "label": "n8n mqtt-ingest",
+      "sublabel": "workflow",
+      "sources": [
+        {
+          "path": "n8n/workflows/mqtt-ingest.json",
+          "line": 1,
+          "end_line": 40,
+          "label": "workflow"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "TimescaleDB",
+      "sublabel": "eventos · status",
+      "sources": [
+        {
+          "path": "timescaledb/init.sql",
+          "line": 17,
+          "end_line": 26,
+          "label": "sound_events"
+        }
+      ]
+    },
+    {
+      "id": "grafana",
+      "type": "frontend",
+      "label": "Grafana",
+      "sublabel": "painel + alertas",
+      "sources": [
+        {
+          "path": "grafana/provisioning/alerting/elex20.yaml",
+          "line": 1,
+          "end_line": 179,
+          "label": "alertas"
+        }
+      ]
+    },
+    {
+      "id": "hermes",
+      "type": "backend",
+      "label": "Hermes",
+      "sublabel": "agente + MCP",
+      "sources": [
+        {
+          "path": "hermes/config.yaml",
+          "line": 36,
+          "end_line": 73,
+          "label": "MCP e webhook"
+        }
+      ]
+    },
+    {
+      "id": "cmd",
+      "type": "backend",
+      "label": "n8n comando",
+      "sublabel": "workflow",
+      "sources": [
+        {
+          "path": "n8n/workflows/device-command.json",
+          "line": 1,
+          "end_line": 40,
+          "label": "workflow"
+        }
+      ]
+    },
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Usuário",
+      "sublabel": "Telegram"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 490,
+      "label": "Alerta"
+    },
+    {
+      "from": 502,
+      "to": 806,
+      "label": "Comando de volta"
+    },
+    {
+      "from": 818,
+      "to": 1094,
+      "label": "Heartbeat e painel"
+    }
+  ],
+  "messages": [
+    {
+      "from": "esp",
+      "to": "mqtt",
+      "y": 170,
+      "label": "sound/inference/<id>",
+      "variant": "emphasis",
+      "note": "sirene, 92%, setor NE"
+    },
+    {
+      "from": "mqtt",
+      "to": "n8n",
+      "y": 236,
+      "label": "entrega (ACL ok)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "n8n",
+      "to": "db",
+      "y": 280,
+      "label": "INSERT sound_events",
+      "variant": "default",
+      "note": "valida; urgência de sound_classes"
+    },
+    {
+      "from": "db",
+      "to": "n8n",
+      "y": 346,
+      "label": "urgência 3",
+      "variant": "return"
+    },
+    {
+      "from": "n8n",
+      "to": "hermes",
+      "y": 390,
+      "label": "POST alerta + HMAC",
+      "variant": "security"
+    },
+    {
+      "from": "hermes",
+      "to": "user",
+      "y": 434,
+      "label": "Alerta: sirene, NE",
+      "variant": "emphasis",
+      "note": "texto fixo, sem o modelo"
+    },
+    {
+      "from": "user",
+      "to": "hermes",
+      "y": 520,
+      "label": "suba o limiar",
+      "variant": "default"
+    },
+    {
+      "from": "hermes",
+      "to": "cmd",
+      "y": 564,
+      "label": "enviar_comando + token",
+      "variant": "security"
+    },
+    {
+      "from": "cmd",
+      "to": "mqtt",
+      "y": 608,
+      "label": "sound/cmd/<id>",
+      "variant": "default",
+      "note": "confere chave e faixa"
+    },
+    {
+      "from": "mqtt",
+      "to": "esp",
+      "y": 674,
+      "label": "threshold = 0.8",
+      "variant": "default"
+    },
+    {
+      "from": "cmd",
+      "to": "hermes",
+      "y": 718,
+      "label": "200 ok",
+      "variant": "return"
+    },
+    {
+      "from": "hermes",
+      "to": "user",
+      "y": 762,
+      "label": "limiar ajustado",
+      "variant": "return"
+    },
+    {
+      "from": "esp",
+      "to": "mqtt",
+      "y": 838,
+      "label": "sound/status/<id>",
+      "variant": "default",
+      "note": "heartbeat com métricas"
+    },
+    {
+      "from": "mqtt",
+      "to": "n8n",
+      "y": 882,
+      "label": "entrega (ACL ok)",
+      "variant": "default"
+    },
+    {
+      "from": "n8n",
+      "to": "db",
+      "y": 926,
+      "label": "INSERT devices + device_status",
+      "variant": "default",
+      "note": "n8n_app; retenção de 30 dias"
+    },
+    {
+      "from": "grafana",
+      "to": "db",
+      "y": 992,
+      "label": "SELECT grafana_ro",
+      "variant": "default",
+      "note": "a cada 1 min: device_status"
+    },
+    {
+      "from": "db",
+      "to": "grafana",
+      "y": 1050,
+      "label": "sem heartbeat > 5 min: alerta",
+      "variant": "return"
+    }
+  ]
+}

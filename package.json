@@ -26,14 +26,14 @@
   },
   "homepage": "https://github.com/Chan-28/ELEX20#readme",
   "devDependencies": {
-    "@commitlint/cli": "^21.2.2",
-    "@commitlint/config-conventional": "^21.2.2",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.9.1",
-    "globals": "^17.11.0",
+    "eslint": "^10.15.0",
+    "globals": "^17.15.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.3.0",
-    "prettier": "3.9.10"
+    "lint-staged": "^17.6.3",
+    "prettier": "3.10.2"
   },
   "lint-staged": {
     "*.{js,mjs,cjs}": [
@@ -43,5 +43,6 @@
     "*.{json,md,yaml,yml}": [
       "prettier --write"
     ]
-  }
+  },
+  "packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975"
 }

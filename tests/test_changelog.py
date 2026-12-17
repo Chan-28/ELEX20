@@ -63,10 +63,9 @@ def test_workflow_de_release_exige_o_changelog():
 
 
 def test_versao_do_projeto_e_a_da_ultima_release():
-    """pyproject.toml, package.json e package-lock.json acompanham a última versão do CHANGELOG."""
+    """pyproject.toml e package.json acompanham a última versão do CHANGELOG."""
     ultima = re.search(r"^## \[(\d+\.\d+\.\d+)\]", CHANGELOG, re.M).group(1)
     pyproject = (RAIZ / "pyproject.toml").read_text(encoding="utf-8")
     assert re.search(r'^version = "([^"]+)"', pyproject, re.M).group(1) == ultima
     pacote = json.loads((RAIZ / "package.json").read_text(encoding="utf-8"))
-    trava = json.loads((RAIZ / "package-lock.json").read_text(encoding="utf-8"))
-    assert pacote["version"] == trava["version"] == trava["packages"][""]["version"] == ultima
+    assert pacote["version"] == ultima

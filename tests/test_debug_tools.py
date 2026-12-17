@@ -74,6 +74,14 @@ def test_toque_identifica_o_canal_que_se_destaca():
     assert mic_check.canal_do_toque(canais) is None
 
 
+def test_toque_desconta_o_ruido_de_cada_canal():
+    base = {"front": -23.0, "right": -48.0, "back": -25.0, "left": -30.0}
+    silencio = [canal(n, peak=base[n]) for n in mic_check.CANAIS]
+    assert mic_check.canal_do_toque(silencio, base) is None  # microfone ruidoso não ganha sozinho
+    toque_fraco = [canal(n, peak=base[n] + (20.0 if n == "right" else 1.0)) for n in mic_check.CANAIS]
+    assert mic_check.canal_do_toque(toque_fraco, base) == "right"  # -28 dBFS, abaixo do limite absoluto
+
+
 def quadro(amostras: np.ndarray, soma_errada=False) -> bytes:
     dados = amostras.astype("<i2").tobytes()
     soma = (sum(dados) + (1 if soma_errada else 0)) & 0xFFFF
@@ -114,9 +122,24 @@ def test_relatorio_do_firmware_e_lido():
     assert mic_check.ler_relatorio("# ELEX20 bancada") is None
     assert mic_check.ler_relatorio("{quebrado") is None
     fonte = (RAIZ / "debug" / "firmware" / "src" / "main.cpp").read_text(encoding="utf-8")
-    for chave in ("dc", "rms", "peak", "clip", "zero", "hum", "short_reads"):
+    chaves = ("dc", "rms", "peak", "clip", "zero", "hum", "short_reads", "port0", "port1", "sck_toggles", "ws_toggles")
+    for chave in chaves:
         assert f'\\"{chave}\\"' in fonte
     assert "'E', 'L', 'X', 'A'" in fonte
+
+
+def test_diagnostico_separa_solda_de_firmware():
+    def relatorio(p0, p1, sck=500, ws=300):
+        return {"port0": p0, "port1": p1, "sck_toggles": sck, "ws_toggles": ws}
+
+    sem_amostras = [{"name": "front", "n": 0, "dc": 0, "rms": -120, "peak": -120, "clip": 0, "zero": 0, "hum": -120}]
+    assert "sem amostras" in mic_check.avaliar(sem_amostras)[0].texto
+    assert mic_check.diagnostico_portas(relatorio(10, 0), None) == []
+    assert mic_check.diagnostico_portas(relatorio(200, 200), relatorio(100, 100)) == []
+    solda = mic_check.diagnostico_portas(relatorio(200, 0, sck=0), relatorio(100, 0))
+    assert "SCK está parado" in solda[1]
+    firmware = mic_check.diagnostico_portas(relatorio(200, 0), relatorio(100, 0))
+    assert "firmware" in firmware[1]
 
 
 def test_bancada_usa_os_mesmos_pinos_do_firmware():
@@ -127,6 +150,18 @@ def test_bancada_usa_os_mesmos_pinos_do_firmware():
     principal = pinos("firmware/platformio.ini")
     assert len(principal) == 8
     assert pinos("debug/firmware/platformio.ini") == principal
+
+
+@pytest.mark.parametrize("caminho", ["firmware/src/main.cpp", "debug/firmware/src/main.cpp"])
+def test_i2s_nao_desliga_o_relogio_dos_microfones(caminho):
+    texto = (RAIZ / caminho).read_text(encoding="utf-8")
+    corpo = re.search(r"static void i2sInit\(\) \{(.*?)\n\}", texto, re.S).group(1)
+    codigo = re.sub(r"//.*", "", corpo)
+    # gpio_set_direction com saída devolve o pino ao GPIO comum: SCK e WS ficariam parados em 0
+    assert "gpio_set_direction" not in codigo
+    assert codigo.index("I2S_NUM_1") < codigo.index("I2S_NUM_0")
+    for pino in ("I2S_SCK_PIN", "I2S_WS_PIN"):
+        assert codigo.index("I2S_NUM_0") < codigo.index(f"gpio_input_enable(static_cast<gpio_num_t>({pino}))")
 
 
 # ── Simulador ─────────────────────────────────────────────────────────────────

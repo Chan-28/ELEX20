@@ -36,6 +36,9 @@ static SemaphoreHandle_t statsLock = nullptr;
 static elex::MicStats stats[kNumMics] = {elex::MicStats(AUDIO_SAMPLE_RATE), elex::MicStats(AUDIO_SAMPLE_RATE),
                                          elex::MicStats(AUDIO_SAMPLE_RATE), elex::MicStats(AUDIO_SAMPLE_RATE)};
 static volatile uint32_t shortReads = 0;      // leituras em que as duas portas vieram desiguais
+// Bytes lidos de cada porta desde o boot; o mic_check.py faz a diferença entre relatórios
+static volatile uint32_t port0Bytes = 0;
+static volatile uint32_t port1Bytes = 0;
 static volatile uint32_t streamOverflow = 0;  // quadros perdidos porque a serial não deu conta
 static volatile uint8_t recChannels = 0;      // 0 = sem gravação; 1 = mono; 4 = canais
 static StreamBufferHandle_t audioStream = nullptr;
@@ -64,10 +67,12 @@ static void i2sInstall(i2s_port_t port, bool slave, int data_in) {
 }
 
 static void i2sInit() {
-    i2sInstall(I2S_NUM_0, false, I2S_SD_PIN);
+    // O escravo vem primeiro: ao configurar BCLK/WS como entrada ele cortaria a saída do mestre.
+    // gpio_set_direction depois do I2S trocaria o relógio por GPIO comum em 0: religue só a entrada.
     i2sInstall(I2S_NUM_1, true, I2S1_SD_PIN);
-    gpio_set_direction(static_cast<gpio_num_t>(I2S_SCK_PIN), GPIO_MODE_INPUT_OUTPUT);
-    gpio_set_direction(static_cast<gpio_num_t>(I2S_WS_PIN), GPIO_MODE_INPUT_OUTPUT);
+    i2sInstall(I2S_NUM_0, false, I2S_SD_PIN);
+    gpio_input_enable(static_cast<gpio_num_t>(I2S_SCK_PIN));
+    gpio_input_enable(static_cast<gpio_num_t>(I2S_WS_PIN));
     i2s_zero_dma_buffer(I2S_NUM_0);
     i2s_zero_dma_buffer(I2S_NUM_1);
 }
@@ -89,15 +94,18 @@ static void captureTask(void*) {
         size_t n0 = 0, n1 = 0;
         i2s_read(I2S_NUM_0, b0, sizeof(b0), &n0, pdMS_TO_TICKS(1000));
         i2s_read(I2S_NUM_1, b1, sizeof(b1), &n1, pdMS_TO_TICKS(1000));
+        port0Bytes = port0Bytes + n0;
+        port1Bytes = port1Bytes + n1;
         if (n0 != n1) shortReads = shortReads + 1;
         const size_t frames = min(n0, n1) / (2 * sizeof(int32_t));
         if (frames == 0) continue;
 
         for (size_t f = 0; f < frames; f++) {
-            ch[0][f] = toSample16(b0[2 * f]);      // frente
-            ch[2][f] = toSample16(b0[2 * f + 1]);  // trás
-            ch[1][f] = toSample16(b1[2 * f]);      // direita
-            ch[3][f] = toSample16(b1[2 * f + 1]);  // esquerda
+            // Ordem do buffer no ESP32-S3: slot direito primeiro (igual ao firmware principal).
+            ch[0][f] = toSample16(b0[2 * f + 1]);  // frente
+            ch[2][f] = toSample16(b0[2 * f]);      // trás
+            ch[1][f] = toSample16(b1[2 * f + 1]);  // direita
+            ch[3][f] = toSample16(b1[2 * f]);      // esquerda
         }
         xSemaphoreTake(statsLock, portMAX_DELAY);
         for (int c = 0; c < kNumMics; c++) stats[c].add(ch[c], frames);
@@ -136,12 +144,28 @@ static void sendFrame(uint8_t channels, const int16_t* samples, uint16_t frames)
     Serial.write(tail, sizeof(tail));
 }
 
+// Quantas vezes o nível do pino mudou em 20000 leituras: 0 = relógio parado (curto, solda ou pino errado)
+static uint32_t pinToggles(int pin) {
+    int last = gpio_get_level(static_cast<gpio_num_t>(pin));
+    uint32_t toggles = 0;
+    for (int i = 0; i < 20000; i++) {
+        const int level = gpio_get_level(static_cast<gpio_num_t>(pin));
+        if (level != last) toggles++;
+        last = level;
+    }
+    return toggles;
+}
+
 static void printReport() {
     elex::MicReport r[kNumMics];
     xSemaphoreTake(statsLock, portMAX_DELAY);
     for (int c = 0; c < kNumMics; c++) r[c] = stats[c].take();
     xSemaphoreGive(statsLock);
-    Serial.print("{\"t\":\"mic\",\"short_reads\":");
+    Serial.printf("{\"t\":\"mic\",\"port0\":%lu,\"port1\":%lu,\"sck_toggles\":%lu,\"ws_toggles\":%lu,",
+                  static_cast<unsigned long>(port0Bytes), static_cast<unsigned long>(port1Bytes),
+                  static_cast<unsigned long>(pinToggles(I2S_SCK_PIN)),
+                  static_cast<unsigned long>(pinToggles(I2S_WS_PIN)));
+    Serial.print("\"short_reads\":");
     Serial.print(shortReads);
     Serial.print(",\"ch\":[");
     for (int c = 0; c < kNumMics; c++) {
