@@ -187,7 +187,8 @@ def specaug(x: torch.Tensor, gen: torch.Generator) -> torch.Tensor:
     return x.view(b, -1)
 
 
-def treina(cfg, mfe, idx_tr, y, n, epocas, sem, alvo=None):
+def treina(cfg, mfe, idx_tr, y, n, epocas, sem, alvo=None, ckpt: Path | None = None):
+    """Treina uma candidata; com `ckpt`, salva a cada época e retoma de lá se o processo cair."""
     torch.manual_seed(sem)
     gen = torch.Generator().manual_seed(sem)
     modelo = cria(cfg, n)
@@ -198,7 +199,16 @@ def treina(cfg, mfe, idx_tr, y, n, epocas, sem, alvo=None):
     passos = len(tr) // LOTE
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, 2e-3, total_steps=epocas * passos)
     aug = "specaug" in cfg["receita"]
-    for _ in range(epocas):
+    inicio = 0
+    if ckpt is not None and ckpt.exists():
+        c = torch.load(ckpt, weights_only=False)
+        modelo.load_state_dict(c["modelo"])
+        opt.load_state_dict(c["opt"])
+        sch.load_state_dict(c["sch"])
+        gen.set_state(c["gen"])
+        torch.set_rng_state(c["rng"])
+        inicio = c["epoca"]
+    for ep in range(inicio, epocas):
         modelo.train()
         ordem = tr[torch.randperm(len(tr), generator=gen)]
         for k in range(passos):
@@ -215,6 +225,17 @@ def treina(cfg, mfe, idx_tr, y, n, epocas, sem, alvo=None):
             perda.backward()
             opt.step()
             sch.step()
+        if ckpt is not None:
+            estado_ = {
+                "modelo": modelo.state_dict(),
+                "opt": opt.state_dict(),
+                "sch": sch.state_dict(),
+                "gen": gen.get_state(),
+                "rng": torch.get_rng_state(),
+                "epoca": ep + 1,
+            }
+            torch.save(estado_, ckpt.with_suffix(".tmp"))
+            ckpt.with_suffix(".tmp").replace(ckpt)
     return modelo.eval()
 
 
@@ -276,9 +297,11 @@ class Busca:
         tr, va = self.dobras[k]
         alvo = self.alvo(k, sem) if "destilada" in cfg["receita"] else None
         t0 = time.time()
-        m = treina(cfg, self.mfe, tr, self.y, self.n, self.epocas, sem, alvo)
+        ckpt = arq.with_name(arq.stem + "_ckpt.pt")
+        m = treina(cfg, self.mfe, tr, self.y, self.n, self.epocas, sem, alvo, ckpt)
         p = preve(m, self.mfe, va)
         np.save(arq, p)
+        ckpt.unlink(missing_ok=True)
         print(f"  {chave(cfg)} dobra {k} semente {sem}: {time.time() - t0:.0f} s", flush=True)
         return p
 
