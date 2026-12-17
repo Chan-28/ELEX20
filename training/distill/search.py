@@ -32,6 +32,7 @@ from torch import nn
 
 N_QUADROS, N_FILTROS = 96, 40
 LOTE = 256
+DEV = base.DEV  # GPU (CUDA) se houver; senão CPU
 
 # ── Orçamento da placa ────────────────────────────────────────────────────────
 # A CNN atual tem ~1,3 M MACs. Sem o nn_ms medido, o padrão admite até ~3x isso, mantendo a rede
@@ -179,9 +180,9 @@ def specaug(x: torch.Tensor, gen: torch.Generator) -> torch.Tensor:
     x = x.view(-1, N_QUADROS, N_FILTROS).clone()
     b = x.shape[0]
     for eixo, tam, larg in ((1, N_QUADROS, 12), (2, N_FILTROS, 6)):
-        w = torch.randint(0, larg + 1, (b, 1), generator=gen)
-        ini = (torch.rand(b, 1, generator=gen) * (tam - w)).long()
-        pos = torch.arange(tam)[None]
+        w = torch.randint(0, larg + 1, (b, 1), generator=gen, device=x.device)
+        ini = (torch.rand(b, 1, generator=gen, device=x.device) * (tam - w)).long()
+        pos = torch.arange(tam, device=x.device)[None]
         m = (pos >= ini) & (pos < ini + w)
         x = x.masked_fill(m[:, :, None] if eixo == 1 else m[:, None, :], 0.0)
     return x.view(b, -1)
@@ -190,9 +191,9 @@ def specaug(x: torch.Tensor, gen: torch.Generator) -> torch.Tensor:
 def treina(cfg, mfe, idx_tr, y, n, epocas, sem, alvo=None, ckpt: Path | None = None):
     """Treina uma candidata; com `ckpt`, salva a cada época e retoma de lá se o processo cair."""
     torch.manual_seed(sem)
-    gen = torch.Generator().manual_seed(sem)
-    modelo = cria(cfg, n)
-    tr = torch.from_numpy(idx_tr)
+    gen = torch.Generator(device=DEV).manual_seed(sem)
+    modelo = cria(cfg, n).to(DEV)
+    tr = torch.from_numpy(idx_tr).to(DEV)
     cont = torch.bincount(y[tr], minlength=n).float()
     peso = len(tr) / (n * cont.clamp(min=1))
     opt = torch.optim.AdamW(modelo.parameters(), lr=1e-3, weight_decay=1e-2)
@@ -201,12 +202,14 @@ def treina(cfg, mfe, idx_tr, y, n, epocas, sem, alvo=None, ckpt: Path | None = N
     aug = "specaug" in cfg["receita"]
     inicio = 0
     if ckpt is not None and ckpt.exists():
-        c = torch.load(ckpt, weights_only=False)
+        c = torch.load(ckpt, weights_only=False, map_location=DEV)
         modelo.load_state_dict(c["modelo"])
         opt.load_state_dict(c["opt"])
         sch.load_state_dict(c["sch"])
         gen.set_state(c["gen"])
-        torch.set_rng_state(c["rng"])
+        torch.set_rng_state(c["rng"].cpu())
+        if c.get("rng_cuda") is not None:
+            torch.cuda.set_rng_state(c["rng_cuda"].cpu())
         inicio = c["epoca"]
     for ep in range(inicio, epocas):
         modelo.train()
@@ -232,6 +235,7 @@ def treina(cfg, mfe, idx_tr, y, n, epocas, sem, alvo=None, ckpt: Path | None = N
                 "sch": sch.state_dict(),
                 "gen": gen.get_state(),
                 "rng": torch.get_rng_state(),
+                "rng_cuda": torch.cuda.get_rng_state() if DEV.type == "cuda" else None,
                 "epoca": ep + 1,
             }
             torch.save(estado_, ckpt.with_suffix(".tmp"))
@@ -243,9 +247,9 @@ def treina(cfg, mfe, idx_tr, y, n, epocas, sem, alvo=None, ckpt: Path | None = N
 def preve(modelo, mfe, idx):
     out = []
     for k in range(0, len(idx), 8192):
-        b = torch.from_numpy(idx[k : k + 8192])
+        b = torch.from_numpy(idx[k : k + 8192]).to(DEV)
         out.append(torch.softmax(modelo(mfe[b].float() / 256).double(), -1))
-    return torch.cat(out).numpy()
+    return torch.cat(out).cpu().numpy()
 
 
 class Busca:
@@ -257,9 +261,10 @@ class Busca:
         self.d = d
         self.classes = sorted(set(d["rotulo_clipe"]))
         self.n = len(self.classes)
-        self.y = torch.from_numpy(np.searchsorted(self.classes, d["rotulo_clipe"])[d["clipe"]])
-        self.mfe = torch.cat([torch.from_numpy(np.asarray(m)) for m in d["mfe"]])
-        self.emb = torch.cat([torch.from_numpy(np.asarray(m)) for m in d["emb"]])
+        # tudo na GPU de uma vez: ~1,2 GB de MFE uint8 e ~0,3 GB de embeddings int8
+        self.y = torch.from_numpy(np.searchsorted(self.classes, d["rotulo_clipe"])[d["clipe"]]).to(DEV)
+        self.mfe = torch.cat([torch.from_numpy(np.array(m)) for m in d["mfe"]]).to(DEV)
+        self.emb = torch.cat([torch.from_numpy(np.array(m)) for m in d["emb"]]).to(DEV)
         jan = np.arange(len(d["clipe"]))
         self.dobras = list(GroupKFold(5).split(jan, groups=d["grupo_clipe"][d["clipe"]]))
         self.log = self.dir / "log.jsonl"
@@ -274,18 +279,18 @@ class Busca:
         """Probabilidades do professor (YAMNet + MLP) no treino da dobra, com cache."""
         arq = self.dir / f"professor_{k}_{sem}.pt"
         if arq.exists():
-            return torch.load(arq)
+            return torch.load(arq, map_location=DEV)
         tr = self.dobras[k][0]
-        amostra = torch.from_numpy(np.random.default_rng(0).choice(tr, min(len(tr), 200_000), replace=False))
+        amostra = torch.from_numpy(np.random.default_rng(0).choice(tr, min(len(tr), 200_000), replace=False)).to(DEV)
         e = (self.emb[amostra].float() - base.ZERO) * base.ESCALA
         media, desvio = e.mean(0), e.std(0) + 1e-6
 
         def ep(b):
             return base.x_prof(self.emb, b, media, desvio)
 
-        prof = base.treina(base.Professor(self.n), ep, tr, self.y, self.n, base.EPOCAS_PROF, sem)
-        a = torch.zeros(len(self.y), self.n)
-        a[torch.from_numpy(tr)] = base.preve(prof, ep, tr, base.TEMP).float()
+        prof = base.treina(base.Professor(self.n).to(DEV), ep, tr, self.y, self.n, base.EPOCAS_PROF, sem)
+        a = torch.zeros(len(self.y), self.n, device=DEV)
+        a[torch.from_numpy(tr).to(DEV)] = base.preve(prof, ep, tr, base.TEMP).float()
         torch.save(a, arq)
         return a
 
@@ -396,7 +401,7 @@ def teste(v3: Path, epocas: int) -> None:
     b = Busca(v3, epocas)
     atual, _ = estado(b)
     t = base.carrega(v3, "test")
-    mfe_t = torch.cat([torch.from_numpy(np.asarray(m)) for m in t["mfe"]])
+    mfe_t = torch.cat([torch.from_numpy(np.array(m)) for m in t["mfe"]]).to(DEV)
     tr = np.arange(len(b.y))
     saida = {"cfg": atual, "custo": custo(atual)}
     for sem in base.SEMENTES:
@@ -417,7 +422,7 @@ def teste(v3: Path, epocas: int) -> None:
             r[nome] = base.resumo(p, t, b.classes, lim[nome])
             if nome == "melhor":
                 torch.onnx.export(
-                    m,
+                    m.cpu(),
                     torch.zeros(1, N_QUADROS * N_FILTROS),
                     b.dir / f"melhor_{sem}.onnx",
                     input_names=["mfe"],
