@@ -74,7 +74,7 @@ docker compose stop
 docker compose start
 ```
 
-Para remover o ELEX20, rode `./install.sh --uninstall`. Seus dados só são apagados se você pedir. Veja [Desinstalar](docs/reference.md#desinstalar).
+Para atualizar para a última release, rode `./install.sh --update` no clone. Para remover o ELEX20, rode `./install.sh --uninstall`. Seus dados só são apagados se você pedir. Veja [Desinstalar](docs/reference.md#desinstalar).
 
 ## Problemas comuns
 

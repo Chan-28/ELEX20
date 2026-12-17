@@ -11,6 +11,13 @@ Toda release precisa de uma seção aqui antes da tag: o workflow de release fal
 - O sensor guarda até quatro redes Wi-Fi e tenta cada uma até conectar, começando pela última que funcionou: o mesmo firmware serve em casa e na universidade. As extras usam o prefixo `WIFI2_` a `WIFI4_` no `firmware/.env`, e cada uma pode ser institucional e ter o próprio IP do servidor (`WIFI2_MQTT_HOST`). Cada rede tem 15 s para conectar; o recuo de 15 s a 2 min vale entre as rodadas.
 - O instalador pergunta o Wi-Fi institucional (usuário, identidade, PEAP ou TTLS e o certificado, que ele copia para `firmware/`) e uma segunda rede, na tela cheia e no modo texto.
 - `./install.sh --wifi` (ou `install.bat --wifi`): troca as redes do sensor ou só confere o IP do servidor depois de mudar de rede, faz o broker escutar no IP atual (`MQTT_BIND`), reinicia o Mosquitto e grava a placa pela USB.
+- `./install.sh --update` (ou `install.bat --update`): num clone, passa o projeto para a última release do GitHub e roda o instalador dessa versão. Mantém o `.env` e o `firmware/.env` e não faz nada se algum arquivo do projeto foi alterado.
+- A release traz o firmware de bancada pronto e assinado (`elex20-bench-firmware-esp32s3-vX.Y.Z.bin`), uma imagem só para gravar com o `esptool.py` no endereço 0x0 e testar microfones e motores sem o PlatformIO.
+- `debug/collect_diagnostics.py`: junta num arquivo a versão, o sistema, o estado e os logs recentes dos containers e a saúde dos sensores, com senhas, tokens e e-mails do `.env` ocultos, para anexar a uma issue.
+- `scripts/bump-version.sh X.Y.Z`: prepara a release, movendo o `[Não lançado]` do CHANGELOG para a nova versão, atualizando os links e a versão no `pyproject.toml`, no `package.json` e no `uv.lock`.
+- Modelo de pull request com a lista de testes de hardware (pinos, `mic_check.py report` e `tap`, firmware gravado na placa) e o lembrete do CHANGELOG.
+- Os guias de `docs/` têm uma página inicial (`docs/index.md`) e a configuração do GitHub Pages (`docs/_config.yml`), para publicar o site direto da pasta.
+- O CI de firmware mostra no resumo o uso de RAM e flash e o tamanho do `firmware.bin`, e guarda o binário também nos pull requests, por 7 dias.
 
 ### Alterado
 

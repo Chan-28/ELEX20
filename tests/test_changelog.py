@@ -1,6 +1,7 @@
 """CHANGELOG.md e o script que o workflow de release usa para conferir e montar as notas."""
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -69,3 +70,65 @@ def test_versao_do_projeto_e_a_da_ultima_release():
     assert re.search(r'^version = "([^"]+)"', pyproject, re.M).group(1) == ultima
     pacote = json.loads((RAIZ / "package.json").read_text(encoding="utf-8"))
     assert pacote["version"] == ultima
+
+
+# ── scripts/bump-version.sh ──────────────────────────────────────────────────
+
+BUMP = RAIZ / "scripts" / "bump-version.sh"
+
+
+def bump(pasta: Path, *argumentos: str) -> subprocess.CompletedProcess:
+    ambiente = os.environ | {"BUMP_ROOT": str(pasta), "BUMP_SKIP_LOCK": "1"}
+    return subprocess.run(  # noqa: S603
+        [shutil.which("bash"), str(BUMP), *argumentos],
+        cwd=pasta,
+        capture_output=True,
+        text=True,
+        check=False,
+        env=ambiente,
+    )
+
+
+@pytest.fixture
+def projeto(tmp_path):
+    for nome in ("CHANGELOG.md", "pyproject.toml", "package.json"):
+        shutil.copy(RAIZ / nome, tmp_path / nome)
+    return tmp_path
+
+
+def test_bump_move_nao_lancado_e_atualiza_as_versoes(projeto):
+    antes = (projeto / "CHANGELOG.md").read_text(encoding="utf-8")
+    pendente = antes.split("## [Não lançado]\n", 1)[1].split("\n## [", 1)[0].strip()
+    atual = re.search(r'^version = "([^"]+)"', (projeto / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
+    maior, menor, _ = map(int, atual.split("."))
+    nova = f"{maior}.{menor + 1}.0"
+
+    resultado = bump(projeto, nova, "2030-01-02")
+    assert resultado.returncode == 0, resultado.stderr
+
+    changelog = (projeto / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert f"## [Não lançado]\n\n## [{nova}] - 2030-01-02\n" in changelog
+    assert secao(f"v{nova}", projeto / "CHANGELOG.md").stdout.strip() == pendente
+    assert f"[Não lançado]: https://github.com/Chan-28/ELEX20/compare/v{nova}...HEAD" in changelog
+    assert f"[{nova}]: https://github.com/Chan-28/ELEX20/compare/v{atual}...v{nova}" in changelog
+    assert f'version = "{nova}"' in (projeto / "pyproject.toml").read_text(encoding="utf-8")
+    assert json.loads((projeto / "package.json").read_text(encoding="utf-8"))["version"] == nova
+
+
+def test_bump_recusa_versao_menor_ou_repetida(projeto):
+    atual = re.search(r'^version = "([^"]+)"', (projeto / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
+    for versao in (atual, "0.0.1", "v9.0.0", "9.0"):
+        assert bump(projeto, versao).returncode == 1, versao
+    assert (projeto / "CHANGELOG.md").read_text(encoding="utf-8") == CHANGELOG
+
+
+def test_bump_recusa_nao_lancado_vazio(projeto):
+    arquivo = projeto / "CHANGELOG.md"
+    arquivo.write_text(
+        "# Changelog\n\n## [Não lançado]\n\n### Adicionado\n\n## [1.0.0] - 2026-01-01\n\n- x\n\n"
+        "[Não lançado]: https://github.com/Chan-28/ELEX20/compare/v1.0.0...HEAD\n",
+        encoding="utf-8",
+    )
+    resultado = bump(projeto, "99.0.0")
+    assert resultado.returncode == 1
+    assert "vazia" in resultado.stderr
