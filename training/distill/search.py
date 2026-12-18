@@ -33,6 +33,9 @@ from torch import nn
 N_QUADROS, N_FILTROS = 96, 40
 LOTE = 256
 DEV = base.DEV  # GPU (CUDA) se houver; senão CPU
+# Sementes e critério de promoção; main() pode trocar (etapa 2: --sementes 7 11 13 17 19 --criterio media)
+SEMENTES = list(base.SEMENTES)
+CRITERIO = "todas"
 
 # ── Orçamento da placa ────────────────────────────────────────────────────────
 # A CNN atual tem ~1,3 M MACs. Sem o nn_ms medido, o padrão admite até ~3x isso, mantendo a rede
@@ -331,14 +334,32 @@ class Busca:
         return p
 
     def confirma(self, cand: dict, atual: dict) -> tuple[bool, dict]:
-        res, passou = {}, True
-        for sem in base.SEMENTES:
+        """Critério "todas": IC95 acima de zero em cada semente. "media": IC95 da diferença média acima de zero."""
+        res, todas, pares = {}, True, []
+        for sem in SEMENTES:
             a = base.resumo(self.oof(cand, sem), self.d, self.classes)
             b = base.resumo(self.oof(atual, sem), self.d, self.classes)
             ic = base.bootstrap(a, b, self.d)
             res[sem] = {"cand": base.limpa(a), "atual": base.limpa(b), "dif_ic95": ic}
-            passou &= ic[1] > 0
+            todas &= ic[1] > 0
+            pares.append((a, b))
+        res["media_ic95"] = bootstrap_medio(pares, self.d)
+        res["criterio"] = CRITERIO
+        passou = todas if CRITERIO == "todas" else res["media_ic95"][1] > 0
         return passou, res
+
+
+def bootstrap_medio(pares: list[tuple[dict, dict]], d: dict) -> list[float]:
+    """IC95 da diferença de sensibilidade média entre sementes, reamostrando autores (os mesmos em todas)."""
+    u3 = np.isin(d["rotulo_clipe"], base.U3)
+    _, gid = np.unique(d["grupo_clipe"], return_inverse=True)
+    ng = gid.max() + 1
+    n_g = np.bincount(gid[u3], minlength=ng).astype(float)
+    pesos = np.random.default_rng(7).multinomial(ng, np.full(ng, 1 / ng), size=5000).astype(float)
+    ta = sum(np.bincount(gid[u3 & a["disparou"]], minlength=ng) for a, _ in pares)
+    tb = sum(np.bincount(gid[u3 & b["disparou"]], minlength=ng) for _, b in pares)
+    dif = (pesos @ ta - pesos @ tb) / (len(pares) * (pesos @ n_g))
+    return [round(float(x), 3) for x in (dif.mean(), *np.percentile(dif, [2.5, 97.5]))]
 
 
 def estado(busca: Busca) -> tuple[dict, set]:
@@ -379,17 +400,21 @@ def busca(v3: Path, rodadas: int, orc: dict, epocas: int) -> None:
                 sens_atual=base_tri["sens"],
             )
         tri.sort(key=lambda t: t[:2], reverse=True)
-        promovida = False
+        # confirma as 2 melhores da triagem e promove, entre as que passam, a de maior diferença média
+        aprovadas = []
         for sens, acerto, c in tri[:2]:
             if sens <= base_tri["sens"] and acerto <= base_tri["acerto_janela"]:
                 continue
             passou, res = b.confirma(c, atual)
             b.registra(evento="confirmacao", rodada=rodada, cfg=c, passou=passou, res=res)
             if passou:
-                atual, promovida = c, True
-                antigas.add(chave(c))
-                b.registra(evento="promovida", rodada=rodada, cfg=c, custo=custo(c))
-                break
+                aprovadas.append((res["media_ic95"][0], c))
+        promovida = bool(aprovadas)
+        if promovida:
+            c = max(aprovadas, key=lambda t: t[0])[1]
+            atual = c
+            antigas.add(chave(c))
+            b.registra(evento="promovida", rodada=rodada, cfg=c, custo=custo(c), criterio=CRITERIO)
         if not promovida:
             b.registra(evento="fim", motivo="ótimo local: nenhuma vizinha passou no critério", cfg=atual)
             return
@@ -404,7 +429,7 @@ def teste(v3: Path, epocas: int) -> None:
     mfe_t = torch.cat([torch.from_numpy(np.array(m)) for m in t["mfe"]]).to(DEV)
     tr = np.arange(len(b.y))
     saida = {"cfg": atual, "custo": custo(atual)}
-    for sem in base.SEMENTES:
+    for sem in SEMENTES:
         lim = {
             nome: base.resumo(b.oof(c, sem), b.d, b.classes)["limiar"]
             for nome, c in (("melhor", atual), ("inicial", INICIAL))
@@ -444,7 +469,11 @@ def main() -> None:
     ap.add_argument("--max-pesos-kb", type=float, default=ORCAMENTO["pesos_kb"])
     ap.add_argument("--max-arena-kb", type=float, default=ORCAMENTO["arena_kb"])
     ap.add_argument("--test", action="store_true", help="medição única no teste da melhor configuração")
+    ap.add_argument("--sementes", type=int, nargs="+", default=list(base.SEMENTES))
+    ap.add_argument("--criterio", choices=("todas", "media"), default="todas")
     a = ap.parse_args()
+    global SEMENTES, CRITERIO
+    SEMENTES, CRITERIO = a.sementes, a.criterio
     orc = {"mmacs": a.max_mmacs, "pesos_kb": a.max_pesos_kb, "arena_kb": a.max_arena_kb}
     if a.test:
         teste(a.v3, a.epocas)
