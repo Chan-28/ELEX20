@@ -422,42 +422,52 @@ def busca(v3: Path, rodadas: int, orc: dict, epocas: int) -> None:
 
 
 def teste(v3: Path, epocas: int) -> None:
-    """Medição única da melhor configuração, com limiar congelado na validação cruzada, e exporta ONNX."""
+    """Medição única da melhor configuração contra a CNN da placa, com limiares congelados na validação cruzada.
+
+    Critério principal (o mesmo da busca): IC95 da diferença média de sensibilidade nas sementes.
+    Exporta os pesos (.pt) e o ONNX com softmax na saída, para o Edge Impulse; a semente 7 é a de deploy.
+    """
     b = Busca(v3, epocas)
     atual, _ = estado(b)
     t = base.carrega(v3, "test")
     mfe_t = torch.cat([torch.from_numpy(np.array(m)) for m in t["mfe"]]).to(DEV)
     tr = np.arange(len(b.y))
-    saida = {"cfg": atual, "custo": custo(atual)}
+    saida = {"cfg": atual, "custo": custo(atual), "classes": [str(c) for c in b.classes], "sementes": SEMENTES}
+    pares = []
+    arq = b.dir / "teste.json"
     for sem in SEMENTES:
-        lim = {
-            nome: base.resumo(b.oof(c, sem), b.d, b.classes)["limiar"]
-            for nome, c in (("melhor", atual), ("inicial", INICIAL))
-        }
         r = {}
         for nome, c in (("melhor", atual), ("inicial", INICIAL)):
+            lim = base.resumo(b.oof(c, sem), b.d, b.classes)["limiar"]
             alvo = None
             if "destilada" in c["receita"]:
                 b.dobras.append((tr, tr))  # professor no treino inteiro
                 alvo = b.alvo(len(b.dobras) - 1, sem)
                 b.dobras.pop()
             m = treina(c, b.mfe, tr, b.y, b.n, epocas, sem, alvo)
-            p = np.zeros((len(t["clipe"]), b.n))
-            p[:] = preve(m, mfe_t, np.arange(len(t["clipe"])))
-            r[nome] = base.resumo(p, t, b.classes, lim[nome])
+            p = preve(m, mfe_t, np.arange(len(t["clipe"])))
+            r[nome] = base.resumo(p, t, b.classes, lim)
             if nome == "melhor":
-                torch.onnx.export(
-                    m.cpu(),
-                    torch.zeros(1, N_QUADROS * N_FILTROS),
-                    b.dir / f"melhor_{sem}.onnx",
-                    input_names=["mfe"],
-                    output_names=["prob_logit"],
-                    dynamo=False,
-                )
+                m = m.cpu()
+                torch.save(m.state_dict(), b.dir / f"melhor_{sem}.pt")
+                try:
+                    torch.onnx.export(
+                        nn.Sequential(m, nn.Softmax(-1)).eval(),
+                        torch.zeros(1, N_QUADROS * N_FILTROS),
+                        b.dir / f"melhor_{sem}.onnx",
+                        input_names=["features"],
+                        output_names=["probabilidades"],
+                        dynamo=False,
+                    )
+                except Exception as erro:  # noqa: BLE001 - o ONNX pode ser refeito a partir do .pt
+                    print(f"ONNX não exportado (semente {sem}): {erro}", flush=True)
+        pares.append((r["melhor"], r["inicial"]))
         saida[sem] = {n: base.limpa(v) for n, v in r.items()}
         saida[sem]["melhor - inicial"] = base.bootstrap(r["melhor"], r["inicial"], t)
+        saida["media_ic95"] = bootstrap_medio(pares, t)
+        arq.write_text(json.dumps(saida, ensure_ascii=False, indent=1))  # grava a cada semente
         print(json.dumps(saida[sem], ensure_ascii=False, indent=1), flush=True)
-    (b.dir / "teste.json").write_text(json.dumps(saida, ensure_ascii=False, indent=1))
+    print(json.dumps({"media_ic95": saida["media_ic95"]}, ensure_ascii=False), flush=True)
 
 
 def main() -> None:
