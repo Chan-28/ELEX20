@@ -25,6 +25,8 @@ def test_liga_desliga_aceita_so_zero_e_um(chave):
     [
         ("threshold", 0.29),
         ("threshold", 1.0),
+        ("u3_threshold", 0.49),
+        ("u3_threshold", 1.0),
         ("port1_skew", 9),
         ("port1_skew", -9),
         ("motor_max_ms", 99),
@@ -57,6 +59,7 @@ def test_valor_nao_numerico_e_recusado(valor):
 def test_faixas_do_firmware_batem():
     # Espelha firmware/lib/elex_core/settings.cpp (settings_apply)
     assert COMANDOS["threshold"] == (0.30, 0.99)
+    assert COMANDOS["u3_threshold"] == (0.50, 0.9999)
     assert COMANDOS["port1_skew"] == (-8.0, 8.0)
     assert COMANDOS["motor_max_ms"] == (100.0, 2000.0)
     assert COMANDOS["doa_enabled"] is None

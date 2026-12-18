@@ -6,7 +6,8 @@
 namespace elex {
 
 struct Settings {
-    float threshold = 0.6f;         // confiança mínima da classificação para publicar/vibrar
+    float threshold = 0.6f;         // confiança mínima (média de 3 janelas) das classes de urgência 0 a 2
+    float u3_threshold = 0.994f;    // alerta de urgência 3: limiar do modelo, escolhido na validação cruzada
     bool doa_enabled = true;        // calcula a direção do som
     bool motor_enabled = true;      // aciona os motores
     float port1_skew = 0.f;         // atraso do I2S1 em relação ao I2S0, em amostras

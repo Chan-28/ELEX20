@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <unity.h>
 
+#include "alert_rule.h"
 #include "backoff.h"
 #include "doa.h"
 #include "mic_stats.h"
@@ -178,6 +179,12 @@ void test_comandos_validos_e_invalidos() {
     TEST_ASSERT_TRUE(settings_apply(s, "motor_max_ms", 800.f));
     TEST_ASSERT_EQUAL_UINT16(800, s.motor_max_ms);
     TEST_ASSERT_FALSE(settings_apply(s, "motor_max_ms", 5000.f));
+    TEST_ASSERT_EQUAL_FLOAT(0.994f, Settings{}.u3_threshold);
+    TEST_ASSERT_TRUE(settings_apply(s, "u3_threshold", 0.99f));
+    TEST_ASSERT_EQUAL_FLOAT(0.99f, s.u3_threshold);
+    TEST_ASSERT_TRUE(settings_apply(s, "u3_threshold", 0.9999f));
+    TEST_ASSERT_FALSE(settings_apply(s, "u3_threshold", 0.4f));
+    TEST_ASSERT_FALSE(settings_apply(s, "u3_threshold", 1.f));
     TEST_ASSERT_FALSE(settings_apply(s, "desconhecida", 1.f));
     TEST_ASSERT_FALSE(settings_apply(s, nullptr, 1.f));
 }
@@ -369,6 +376,101 @@ void test_motor_atravessa_virada_do_millis() {
     TEST_ASSERT_TRUE(t.start(inicio + 900, 600));
 }
 
+// ── Regra de alerta ──────────────────────────────────────────
+namespace {
+// Rótulos do modelo destilado: legados em português, em ordem alfabética, com a classe de rejeição
+const char* const kRotulos[] = {"aeronave", "alarme", "buzina", "resto", "sirene", "veiculo"};
+constexpr size_t kN = 6;
+
+AlertDecision janela(AlertRule& r, float aeronave, float alarme, float buzina, float resto, float sirene,
+                     float veiculo, uint32_t ms) {
+    const float p[kN] = {aeronave, alarme, buzina, resto, sirene, veiculo};
+    return r.update(kRotulos, p, kN, ms, 0.6f, 0.99f);
+}
+}  // namespace
+
+void test_alerta_resto_nunca_publica() {
+    AlertRule r;
+    TEST_ASSERT_TRUE(is_rejection_label("resto"));
+    TEST_ASSERT_FALSE(is_rejection_label("siren"));
+    TEST_ASSERT_FALSE(is_rejection_label(nullptr));
+    const AlertDecision d = janela(r, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0);
+    TEST_ASSERT_FALSE(d.publish);
+}
+
+void test_alerta_urgencia_3_usa_media_de_3_janelas() {
+    AlertRule r;
+    // Uma janela forte sozinha já alerta (como no começo de um clipe)
+    AlertDecision d = janela(r, 0.f, 0.f, 0.f, 0.f, 0.995f, 0.005f, 0);
+    TEST_ASSERT_TRUE(d.publish);
+    TEST_ASSERT_EQUAL_STRING("sirene", d.label);
+    TEST_ASSERT_EQUAL_UINT8(3, d.urgency);
+    // Depois de duas janelas fracas, a média das 3 cai abaixo do limiar
+    janela(r, 0.f, 0.f, 0.f, 0.9f, 0.1f, 0.f, 975);
+    d = janela(r, 0.f, 0.f, 0.f, 0.9f, 0.1f, 0.f, 1950);
+    TEST_ASSERT_FALSE(d.publish);
+    // Três janelas fortes seguidas voltam a alertar
+    janela(r, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 2925);
+    janela(r, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 3900);
+    d = janela(r, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, 4875);
+    TEST_ASSERT_TRUE(d.publish);
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 1.f, d.confidence);
+}
+
+void test_alerta_urgencia_3_e_o_maximo_entre_as_classes_urgentes() {
+    AlertRule r;
+    // "resto" é a mais provável, mas a sirene passa o limiar: alerta pela sirene
+    const AlertDecision d = janela(r, 0.f, 0.002f, 0.f, 0.003f, 0.995f, 0.f, 0);
+    TEST_ASSERT_TRUE(d.publish);
+    TEST_ASSERT_EQUAL_STRING("sirene", d.label);
+    // Abaixo do limiar próprio, urgência 3 não publica nem com o threshold comum
+    AlertRule r2;
+    TEST_ASSERT_FALSE(janela(r2, 0.f, 0.f, 0.f, 0.f, 0.9f, 0.1f, 0).publish);
+}
+
+void test_alerta_outras_classes_usam_threshold_comum() {
+    AlertRule r;
+    AlertDecision d = janela(r, 0.7f, 0.f, 0.f, 0.3f, 0.f, 0.f, 0);
+    TEST_ASSERT_TRUE(d.publish);
+    TEST_ASSERT_EQUAL_STRING("aeronave", d.label);
+    TEST_ASSERT_EQUAL_UINT8(0, d.urgency);
+    AlertRule r2;
+    TEST_ASSERT_FALSE(janela(r2, 0.5f, 0.f, 0.f, 0.5f, 0.f, 0.f, 0).publish);
+}
+
+void test_alerta_janela_perdida_recomeca_a_media() {
+    AlertRule r;
+    janela(r, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0);
+    janela(r, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 975);
+    // Buraco de quase 2 s (janela descartada): as fracas antigas não diluem a nova
+    const AlertDecision d = janela(r, 0.f, 0.f, 0.f, 0.f, 0.995f, 0.f, 2925);
+    TEST_ASSERT_TRUE(d.publish);
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.995f, d.confidence);
+}
+
+void test_alerta_atravessa_virada_do_millis() {
+    AlertRule r;
+    const uint32_t perto = 0xFFFFFFFFu - 500u;
+    janela(r, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f, perto);
+    // 975 ms depois, já do outro lado da virada: continua na mesma média
+    const AlertDecision d = janela(r, 0.f, 0.f, 0.f, 0.f, 0.99f, 0.f, perto + 975u);
+    TEST_ASSERT_TRUE(d.publish);
+    TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.995f, d.confidence);
+}
+
+void test_alerta_entrada_invalida() {
+    AlertRule r;
+    const float p[1] = {1.f};
+    TEST_ASSERT_FALSE(r.update(nullptr, p, 1, 0, 0.6f, 0.99f).publish);
+    TEST_ASSERT_FALSE(r.update(kRotulos, nullptr, 1, 0, 0.6f, 0.99f).publish);
+    TEST_ASSERT_FALSE(r.update(kRotulos, p, 0, 0, 0.6f, 0.99f).publish);
+    TEST_ASSERT_FALSE(r.update(kRotulos, p, AlertRule::kMaxClasses + 1, 0, 0.6f, 0.99f).publish);
+    // NaN conta como zero
+    const AlertDecision d = janela(r, NAN, 0.f, 0.f, 0.f, 0.995f, 0.f, 0);
+    TEST_ASSERT_TRUE(d.publish);
+    TEST_ASSERT_EQUAL_STRING("sirene", d.label);
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_oito_setores_sem_ruido);
@@ -398,5 +500,12 @@ int main(int, char**) {
     RUN_TEST(test_motor_respeita_descanso);
     RUN_TEST(test_motor_primeira_vibracao_em_qualquer_momento);
     RUN_TEST(test_motor_atravessa_virada_do_millis);
+    RUN_TEST(test_alerta_resto_nunca_publica);
+    RUN_TEST(test_alerta_urgencia_3_usa_media_de_3_janelas);
+    RUN_TEST(test_alerta_urgencia_3_e_o_maximo_entre_as_classes_urgentes);
+    RUN_TEST(test_alerta_outras_classes_usam_threshold_comum);
+    RUN_TEST(test_alerta_janela_perdida_recomeca_a_media);
+    RUN_TEST(test_alerta_atravessa_virada_do_millis);
+    RUN_TEST(test_alerta_entrada_invalida);
     return UNITY_END();
 }

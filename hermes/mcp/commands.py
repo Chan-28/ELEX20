@@ -12,6 +12,7 @@ DEVICE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 # chave -> (mínimo, máximo) para números; None para ligar/desligar (0 ou 1)
 COMANDOS: dict[str, tuple[float, float] | None] = {
     "threshold": (0.30, 0.99),
+    "u3_threshold": (0.50, 0.9999),
     "doa_enabled": None,
     "motor_enabled": None,
     "port1_skew": (-8.0, 8.0),

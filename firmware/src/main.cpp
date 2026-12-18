@@ -30,6 +30,11 @@
  *     Tempos em ms, média e máximo dos últimos 5 s; ausentes se nada foi medido.
  *   sound/cmd/<DEVICE_ID>        (assinado) {"key":"threshold","value":0.7}
  *
+ * Regra de alerta (lib/elex_core/alert_rule.h, a mesma usada para escolher o modelo):
+ *   média das probabilidades das últimas 3 janelas; urgência 3 alerta pelo máximo entre
+ *   as classes urgentes contra u3_threshold, as outras classes pelo threshold comum, e
+ *   a classe de rejeição "resto" nunca é publicada.
+ *
  * Microfones (cada INMP441 em formato I2S, 32 bits, 16 kHz):
  *   I2S0: esquerdo = frente (L/R em GND), direito = trás (L/R em VDD)
  *   I2S1: esquerdo = direita (L/R em GND), direito = esquerda (L/R em VDD)
@@ -54,6 +59,7 @@
 #include <esp_timer.h>
 #include <freertos/queue.h>
 
+#include "alert_rule.h"
 #include "backoff.h"
 #include "doa.h"
 #include "motor_timer.h"
@@ -484,6 +490,7 @@ static void publishStatus() {
     doc["dropped"]         = droppedWindows;
     doc["offline_dropped"] = offlineDropped.load();
     doc["threshold"]       = settings.threshold;
+    doc["u3_threshold"]    = settings.u3_threshold;
     doc["doa_enabled"]     = settings.doa_enabled;
     doc["motor_enabled"]   = settings.motor_enabled;
     doc["port1_skew"]      = settings.port1_skew;
@@ -618,9 +625,9 @@ static void netTask(void*) {
 }
 
 // ── Direção e resposta háptica de uma detecção ───────────────
+// Quem chama já decidiu publicar (regra de alerta ou threshold do mock).
 static void handleDetection(const AudioWindow& w, const char* modelLabel, float confidence, bool mock) {
     const elex::Settings cfg = settingsSnapshot();
-    if (confidence < cfg.threshold) return;
     const char* label = elex::canonical_label(modelLabel);
     const uint8_t urgency = elex::urgency_for_label(label);
 
@@ -651,6 +658,9 @@ static void handleDetection(const AudioWindow& w, const char* modelLabel, float 
 // ── Inferência Edge Impulse ───────────────────────────────────
 #ifdef ELEX_HAS_EI_MODEL
 static const int16_t* eiBuffer = nullptr;
+static_assert(EI_CLASSIFIER_LABEL_COUNT <= elex::AlertRule::kMaxClasses, "modelo com classes demais para a regra");
+// Janelas vizinhas ficam a AUDIO_WINDOW_MS uma da outra; um buraco maior (janela descartada) recomeça a média
+static elex::AlertRule alertRule((AUDIO_WINDOW_MS * 3) / 2);
 
 static int eiGetData(size_t offset, size_t length, float* out) {
     for (size_t i = 0; i < length; i++) out[i] = static_cast<float>(eiBuffer[offset + i]) / 32768.f;
@@ -669,13 +679,19 @@ static void runInference(const AudioWindow& w) {
         Serial.printf("[EI] Erro: %d\n", err);
         return;
     }
-    size_t best = 0;
-    for (size_t i = 1; i < EI_CLASSIFIER_LABEL_COUNT; i++) {
-        if (result.classification[i].value > result.classification[best].value) best = i;
-    }
     perfAdd(dspStats, static_cast<float>(result.timing.dsp));
     perfAdd(nnStats, static_cast<float>(result.timing.classification));
-    handleDetection(w, result.classification[best].label, result.classification[best].value, false);
+
+    const char* labels[EI_CLASSIFIER_LABEL_COUNT];
+    float probs[EI_CLASSIFIER_LABEL_COUNT];
+    for (size_t i = 0; i < EI_CLASSIFIER_LABEL_COUNT; i++) {
+        labels[i] = result.classification[i].label;
+        probs[i]  = result.classification[i].value;
+    }
+    const elex::Settings cfg = settingsSnapshot();
+    const elex::AlertDecision d =
+        alertRule.update(labels, probs, EI_CLASSIFIER_LABEL_COUNT, millis(), cfg.threshold, cfg.u3_threshold);
+    if (d.publish) handleDetection(w, d.label, d.confidence, false);
 }
 #elif defined(ELEX_MOCK_INFERENCE)
 // Simulador — só compilado com -DELEX_MOCK_INFERENCE (env esp32s3_debug).
@@ -684,7 +700,7 @@ static void runInference(const AudioWindow& w) {
     static const char* sounds[] = {"siren", "horn", "impact", "power_tool", "music", "weather"};
     static uint8_t idx = 0;
     const float conf = 0.75f + (random(0, 25) / 100.f);
-    handleDetection(w, sounds[idx++ % 6], conf, true);
+    if (conf >= settingsSnapshot().threshold) handleDetection(w, sounds[idx++ % 6], conf, true);
 }
 #else
 static void runInference(const AudioWindow&) {

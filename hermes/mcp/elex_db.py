@@ -185,8 +185,8 @@ async def classes_urgencia() -> list[dict[str, Any]]:
 
 @mcp.tool()
 async def enviar_comando(device_id: str, chave: str, valor: float) -> dict[str, Any]:
-    """Ajusta um parâmetro do sensor pelo n8n. Chaves: threshold (0.30-0.99), doa_enabled (0/1),
-    motor_enabled (0/1), port1_skew (-8 a 8 amostras), motor_max_ms (100-2000)."""
+    """Ajusta um parâmetro do sensor pelo n8n. Chaves: threshold (0.30-0.99), u3_threshold (0.50-0.9999),
+    doa_enabled (0/1), motor_enabled (0/1), port1_skew (-8 a 8 amostras), motor_max_ms (100-2000)."""
     try:
         device_id, chave, valor = validar_comando(device_id, chave, valor)
     except ValueError as exc:

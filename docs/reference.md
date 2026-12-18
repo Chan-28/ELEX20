@@ -521,13 +521,14 @@ O Hermes consulta o banco só para leitura e nunca fala direto com o sensor: os 
 | Urgência de cada rótulo | `classes_urgencia`                     |
 | Ajustes do sensor       | `enviar_comando`, com as chaves abaixo |
 
-| Chave           | Valor       | O que ajusta                                                             |
-| --------------- | ----------- | ------------------------------------------------------------------------ |
-| `threshold`     | 0,30 a 0,99 | Confiança mínima para uma detecção                                       |
-| `doa_enabled`   | 0 ou 1      | Estimativa de direção                                                    |
-| `motor_enabled` | 0 ou 1      | Vibração                                                                 |
-| `motor_max_ms`  | 100 a 2000  | Duração máxima da vibração                                               |
-| `port1_skew`    | -8 a 8      | Atraso, em amostras, do segundo par de microfones em relação ao primeiro |
+| Chave           | Valor         | O que ajusta                                                             |
+| --------------- | ------------- | ------------------------------------------------------------------------ |
+| `threshold`     | 0,30 a 0,99   | Confiança mínima (média de 3 janelas) para classes de urgência 0 a 2     |
+| `u3_threshold`  | 0,50 a 0,9999 | Limiar do alerta de urgência 3 (média de 3 janelas); padrão 0,994        |
+| `doa_enabled`   | 0 ou 1        | Estimativa de direção                                                    |
+| `motor_enabled` | 0 ou 1        | Vibração                                                                 |
+| `motor_max_ms`  | 100 a 2000    | Duração máxima da vibração                                               |
+| `port1_skew`    | -8 a 8        | Atraso, em amostras, do segundo par de microfones em relação ao primeiro |
 
 Sem chave do OpenRouter, o Hermes usa o modelo local `qwen2.5:3b`. As alternativas estão comentadas em `hermes/config.yaml`.
 

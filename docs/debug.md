@@ -95,13 +95,14 @@ Outros modos: `tap` confere a ordem dos canais; `record` grava WAV (4 canais ou 
 
 Comandos aceitos pelo sensor em `sound/cmd/<DEVICE_ID>` (o Hermes e o n8n validam as mesmas faixas):
 
-| Chave           | Faixa       |
-| --------------- | ----------- |
-| `threshold`     | 0,30 a 0,99 |
-| `doa_enabled`   | 0 ou 1      |
-| `motor_enabled` | 0 ou 1      |
-| `port1_skew`    | -8 a 8      |
-| `motor_max_ms`  | 100 a 2000  |
+| Chave           | Faixa         |
+| --------------- | ------------- |
+| `threshold`     | 0,30 a 0,99   |
+| `u3_threshold`  | 0,50 a 0,9999 |
+| `doa_enabled`   | 0 ou 1        |
+| `motor_enabled` | 0 ou 1        |
+| `port1_skew`    | -8 a 8        |
+| `motor_max_ms`  | 100 a 2000    |
 
 ### 1.4 Modelo e rótulos
 

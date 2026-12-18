@@ -43,6 +43,9 @@ bool settings_apply(Settings& s, const char* key, float value) {
     if (strcmp(key, "threshold") == 0) {
         if (!in_range(value, 0.30f, 0.99f)) return false;
         s.threshold = value;
+    } else if (strcmp(key, "u3_threshold") == 0) {
+        if (!in_range(value, 0.50f, 0.9999f)) return false;
+        s.u3_threshold = value;
     } else if (strcmp(key, "doa_enabled") == 0) {
         if (value != 0.f && value != 1.f) return false;
         s.doa_enabled = value == 1.f;

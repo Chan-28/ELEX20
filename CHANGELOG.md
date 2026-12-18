@@ -6,6 +6,16 @@ Toda release precisa de uma seção aqui antes da tag: o workflow de release fal
 
 ## [Não lançado]
 
+### Adicionado
+
+- Regra de alerta no firmware (`lib/elex_core/alert_rule.h`), a mesma usada para escolher e medir o modelo: média das probabilidades das últimas 3 janelas, alerta de urgência 3 pelo máximo das classes urgentes contra o novo ajuste `u3_threshold` (0,50 a 0,9999, padrão 0,994) e as demais classes pelo `threshold`. A média recomeça quando uma janela é descartada. O Hermes, o n8n e a documentação aceitam `u3_threshold`, e o heartbeat passa a publicá-lo.
+- A classe de rejeição `resto` dos modelos novos nunca é publicada.
+- Busca de arquitetura da CNN embarcada (`training/distill/search.py`), dentro do orçamento da placa. A CNN de 5 blocos destilada do YAMNet (2,14 M MACs) passou no teste: sensibilidade da urgência 3 de 9,8% para 12,4% (+2,7 pontos, IC95 +0,9 a +4,5), com menos falsos alertas por hora. Detalhes em `training/distill/README.md`.
+
+### Alterado
+
+- O `threshold` passa a valer sobre a média de 3 janelas e só para as classes de urgência 0 a 2; a urgência 3 alerta pelo `u3_threshold`.
+
 ## [1.3.0] - 2026-11-08
 
 Corrige o texto dos alertas do Grafana, que falhava nos três alertas (o executável da v1.2.0 ainda tem esse problema), elimina o heartbeat falso de sensores desligados e permite conectar o sensor a redes Wi-Fi institucionais, como o eduroam.

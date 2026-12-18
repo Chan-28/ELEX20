@@ -117,11 +117,16 @@ janela. A sensibilidade cai da validação (17,2%) para o teste (12,4%), como no
 (ver `sirene` em [docs/model-refinement](../../docs/model-refinement/README.md)): continua longe da meta de 85%.
 
 O modelo de deploy é a semente 7 (`busca_e30/melhor_7.onnx`, entrada de 3.840 features MFE e saída com
-softmax nas 15 classes, em ordem alfabética dos rótulos legados, com `resto`). Antes de gravar, falta:
+softmax nas 15 classes, em ordem alfabética dos rótulos legados, com `resto`).
 
-- **Classe `resto`:** a CNN tem uma saída a mais que a da placa. O firmware precisa ignorar `resto` em vez
-  de publicá-la, e a mudança tem de ser conferida contra `classes/sound_classes.json` e o banco.
-- **Regra de alerta:** a métrica usa a média causal de 3 janelas e o máximo da urgência 3 com limiar de
-  cerca de 0,994. O firmware publica a classe mais provável de cada janela com `threshold` entre 0,30 e
-  0,99. Sem essa regra na placa, o ganho medido aqui não se traduz direto em alertas.
+O firmware já aplica a mesma regra de alerta (`firmware/lib/elex_core/alert_rule.h`): média de até 3 janelas,
+urgência 3 pelo `u3_threshold` (padrão 0,994, o limiar da semente 7 na validação) e `resto` nunca publicada.
+Uma diferença continua: a placa classifica janelas de 975 ms sem sobreposição, e a medição usou passo de
+500 ms. Com isso, a média de 3 janelas cobre cerca de 2,9 s em vez de 1,5 s, e há metade das janelas por
+hora, o que tende a reduzir os falsos alertas por hora. Ajuste o `u3_threshold` pelo comando, se preciso.
+
+Antes de gravar, falta:
+
 - **Latência:** com 1,7 vez os MACs, o `nn_ms` deve subir na mesma proporção. Medir no heartbeat.
+- **Edge Impulse:** o ONNX precisa entrar na biblioteca exportada (`firmware/lib/ei-model/`) junto do bloco MFE
+  atual, com quantização int8 calibrada no treino.
