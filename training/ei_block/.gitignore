@@ -1,0 +1,4 @@
+# O ONNX treinado e os dados de calibração ficam fora do git: copie antes do push
+model/*
+!model/.gitkeep
+.ei-block-config

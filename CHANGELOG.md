@@ -11,6 +11,7 @@ Toda release precisa de uma seção aqui antes da tag: o workflow de release fal
 - Regra de alerta no firmware (`lib/elex_core/alert_rule.h`), a mesma usada para escolher e medir o modelo: média das probabilidades das últimas 3 janelas, alerta de urgência 3 pelo máximo das classes urgentes contra o novo ajuste `u3_threshold` (0,50 a 0,9999, padrão 0,994) e as demais classes pelo `threshold`. A média recomeça quando uma janela é descartada. O Hermes, o n8n e a documentação aceitam `u3_threshold`, e o heartbeat passa a publicá-lo.
 - A classe de rejeição `resto` dos modelos novos nunca é publicada.
 - Busca de arquitetura da CNN embarcada (`training/distill/search.py`), dentro do orçamento da placa. A CNN de 5 blocos destilada do YAMNet (2,14 M MACs) passou no teste: sensibilidade da urgência 3 de 9,8% para 12,4% (+2,7 pontos, IC95 +0,9 a +4,5), com menos falsos alertas por hora. Detalhes em `training/distill/README.md`.
+- Bloco de aprendizado customizado do Edge Impulse (`training/ei_block`) que leva a CNN pré-treinada para a biblioteca Arduino atrás do bloco MFE: reconstrói a rede em Keras a partir do ONNX, confere classes, features e acurácia e gera o TFLite float e o int8. `pick_upload.py` separa os clipes para o projeto, e `training/distill/check_int8.py` compara o int8 com o float no teste.
 
 ### Alterado
 

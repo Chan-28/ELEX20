@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "type": "machine-learning",
+  "info": {
+    "name": "ELEX20 CNN (pré-treinada)",
+    "description": "Entrega a CNN Conv1D escolhida pela busca de arquitetura (training/distill), sem treinar de novo. Confere a ordem das classes e o MFE com os dados do projeto e gera o TFLite float e int8.",
+    "operatesOn": "audio",
+    "indRequiresGpu": false
+  },
+  "parameters": [
+    {
+      "name": "Acurácia mínima",
+      "type": "float",
+      "param": "min-accuracy",
+      "value": 0.25,
+      "help": "Abaixo disso o bloco falha: indica classes em outra ordem ou MFE com parâmetros diferentes dos do treino"
+    }
+  ]
+}

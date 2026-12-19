@@ -128,5 +128,6 @@ hora, o que tende a reduzir os falsos alertas por hora. Ajuste o `u3_threshold` 
 Antes de gravar, falta:
 
 - **Latência:** com 1,7 vez os MACs, o `nn_ms` deve subir na mesma proporção. Medir no heartbeat.
-- **Edge Impulse:** o ONNX precisa entrar na biblioteca exportada (`firmware/lib/ei-model/`) junto do bloco MFE
-  atual, com quantização int8 calibrada no treino.
+- **Edge Impulse:** o bloco customizado em [training/ei_block](../ei_block/README.md) leva o ONNX para a
+  biblioteca exportada, atrás do bloco MFE atual, com quantização int8 calibrada no treino.
+  `check_int8.py` compara o int8 com o float no teste, no limiar congelado.
