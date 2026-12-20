@@ -586,6 +586,10 @@ docker compose down              # remove os containers (os dados nos volumes fi
 
 ### Atualizar
 
+Num clone do repositório, `./install.sh --update` (no Windows, `install.bat --update`) baixa as tags do GitHub, passa o projeto para a última release e roda o instalador dessa versão, que sobe a stack com o `docker-compose.yaml` novo. O `.env` e o `firmware/.env` ficam como estão. Ele para sem mexer em nada se algum arquivo do projeto foi alterado (confira com `git status`). Quem usa o executável baixa o novo na página de releases.
+
+Para só baixar as imagens novas da mesma versão:
+
 ```bash
 docker compose pull
 docker compose up -d

@@ -261,3 +261,61 @@ def test_saida_do_psql_e_agrupada_por_sensor():
     por_sensor = sensor_health.ler_linhas(csv)
     assert [t for t, _ in por_sensor["a"]] == [10.5, 13.0]
     assert len(por_sensor["b"]) == 1
+
+
+# ── Diagnóstico (debug/collect_diagnostics.py) ───────────────────────────────
+
+
+def test_diagnostico_le_so_os_segredos_do_env(tmp_path):
+    import collect_diagnostics
+
+    env = tmp_path / ".env"
+    env.write_text(
+        "# comentário\nPOSTGRES_DB=elex\nPOSTGRES_PASSWORD=s3nh4-forte\nexport DISCORD_BOT_TOKEN='abc.def.ghi'\n"
+        "SMTP_USER=alguem@example.org\nMQTT_BIND=127.0.0.1\nWIFI_PASS=123\n",
+        encoding="utf-8",
+    )
+    assert collect_diagnostics.segredos_do_env(env, tmp_path / "nao-existe") == {
+        "s3nh4-forte",
+        "abc.def.ghi",
+        "alguem@example.org",
+    }
+
+
+def test_diagnostico_oculta_segredos_e_padroes():
+    import collect_diagnostics
+
+    texto = (
+        "conectou com s3nh4-forte\n"
+        "postgres://n8n_app:outra-senha@timescaledb:5432/elex\n"
+        "password=xyz token: 'abc' api_key=999\n"
+        "Authorization: Bearer eyJhbGciOi\n"
+        "mensagem de fulano@example.com\n"
+        "porta 1883 ok\n"
+    )
+    oculto = collect_diagnostics.ocultar(texto, {"s3nh4-forte"})
+    for segredo in ("s3nh4-forte", "outra-senha", "n8n_app", "xyz", "'abc'", "999", "eyJhbGciOi", "fulano@example.com"):
+        assert segredo not in oculto
+    assert "porta 1883 ok" in oculto
+    assert "timescaledb:5432/elex" in oculto
+
+
+def test_diagnostico_junta_as_secoes_e_os_logs_de_cada_servico():
+    import collect_diagnostics
+
+    chamadas = []
+
+    def executar(comando, _timeout):
+        chamadas.append(comando)
+        if comando[:4] == ["docker", "compose", "ps", "-a"] and comando[-1] == "--services":
+            return "grafana\nmosquitto\n"
+        return "ok"
+
+    relatorio = collect_diagnostics.montar_relatorio(executar, tail=50, horas=6, agora="2026-12-17")
+    assert "## Versão do ELEX20" in relatorio
+    assert "## Saúde dos sensores (últimas 6 h)" in relatorio
+    assert "## Logs: grafana (últimas 50 linhas)" in relatorio
+    assert "## Logs: mosquitto (últimas 50 linhas)" in relatorio
+    logs = [c for c in chamadas if c[:3] == ["docker", "compose", "logs"]]
+    assert [c[-1] for c in logs] == ["grafana", "mosquitto"]
+    assert all("--tail" in c and "50" in c for c in logs)
