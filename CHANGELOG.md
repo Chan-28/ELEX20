@@ -11,6 +11,7 @@ Toda release precisa de uma seção aqui antes da tag: o workflow de release fal
 - O sensor guarda até quatro redes Wi-Fi e tenta cada uma até conectar, começando pela última que funcionou: o mesmo firmware serve em casa e na universidade. As extras usam o prefixo `WIFI2_` a `WIFI4_` no `firmware/.env`, e cada uma pode ser institucional e ter o próprio IP do servidor (`WIFI2_MQTT_HOST`). Cada rede tem 15 s para conectar; o recuo de 15 s a 2 min vale entre as rodadas.
 - O instalador pergunta o Wi-Fi institucional (usuário, identidade, PEAP ou TTLS e o certificado, que ele copia para `firmware/`) e uma segunda rede, na tela cheia e no modo texto.
 - `./install.sh --wifi` (ou `install.bat --wifi`): troca as redes do sensor ou só confere o IP do servidor depois de mudar de rede, faz o broker escutar no IP atual (`MQTT_BIND`), reinicia o Mosquitto e grava a placa pela USB.
+- Os diagramas do archify (arquitetura, firmware e sequência) passam a ser versionados como páginas HTML autocontidas em `slides/archify/site/`: abra o `index.html` no navegador.
 
 ### Alterado
 
