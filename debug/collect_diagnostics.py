@@ -42,23 +42,31 @@ PADROES = [
 Executor = Callable[[list[str], int], str]
 
 
+def _ler_linhas(arquivo: Path) -> list[str]:
+    """Linhas do arquivo, ou nenhuma se ele não existir ou não puder ser lido."""
+    try:
+        return arquivo.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+
+
+def _atribuicao(linha: str) -> tuple[str, str] | None:
+    """Chave e valor de uma linha CHAVE=valor do .env; None para comentário ou linha vazia."""
+    linha = linha.strip()
+    if linha.startswith("#") or "=" not in linha:
+        return None
+    chave, valor = linha.removeprefix("export ").split("=", 1)
+    return chave, valor.strip().strip("'\"")
+
+
+def _eh_segredo(chave: str, valor: str) -> bool:
+    return bool(CHAVE_SECRETA.search(chave)) and len(valor) >= TAMANHO_MINIMO_SEGREDO
+
+
 def segredos_do_env(*arquivos: Path) -> set[str]:
     """Valores das variáveis secretas nos arquivos .env que existirem."""
-    valores: set[str] = set()
-    for arquivo in arquivos:
-        try:
-            linhas = arquivo.read_text(encoding="utf-8").splitlines()
-        except OSError:
-            continue
-        for linha in linhas:
-            linha = linha.strip()
-            if not linha or linha.startswith("#") or "=" not in linha:
-                continue
-            chave, valor = linha.removeprefix("export ").split("=", 1)
-            valor = valor.strip().strip("'\"")
-            if CHAVE_SECRETA.search(chave) and len(valor) >= TAMANHO_MINIMO_SEGREDO:
-                valores.add(valor)
-    return valores
+    pares = (_atribuicao(linha) for arquivo in arquivos for linha in _ler_linhas(arquivo))
+    return {par[1] for par in pares if par and _eh_segredo(*par)}
 
 
 def ocultar(texto: str, segredos: set[str]) -> str:
