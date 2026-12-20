@@ -38,7 +38,7 @@ services:
       - sec_n8n_command:/secrets/n8n_command
 
   timescaledb:
-    image: timescale/timescaledb:2.32.2-pg16@sha256:6f3411aa5a369291e3962b5cfc0d17eafb2da95d4f14ee15bdea09c570845f58
+    image: timescale/timescaledb:2.32.3-pg16@sha256:753531ae62fe50d3c9c0820b495521fac46652da6b6f21de634ab081114a8f7b
     container_name: timescaledb
     logging: *logging
     restart: unless-stopped
@@ -65,7 +65,7 @@ services:
   # Aplica papéis de privilégio mínimo (grafana_ro, n8n_app), o banco do n8n e as
   # restrições de dados. Idempotente: roda a cada `up`, em volumes novos e antigos.
   db-init:
-    image: timescale/timescaledb:2.32.2-pg16@sha256:6f3411aa5a369291e3962b5cfc0d17eafb2da95d4f14ee15bdea09c570845f58
+    image: timescale/timescaledb:2.32.3-pg16@sha256:753531ae62fe50d3c9c0820b495521fac46652da6b6f21de634ab081114a8f7b
     container_name: db-init
     logging: *logging
     restart: "no"
@@ -131,7 +131,7 @@ services:
         condition: service_healthy
 
   ollama:
-    image: ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
+    image: ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06
     container_name: ollama
     logging: *logging
     restart: unless-stopped
@@ -142,7 +142,7 @@ services:
       - monitoring
 
   lightpanda:
-    image: lightpanda/browser:1.0.6@sha256:5155055fcc17f274052b39b434eb34857fb6874bc5883ddce229168becbb0910
+    image: lightpanda/browser:1.0.8@sha256:a47a0e3695c09c692db41b5c2e269b61db30480e4b8ffd75f9cd6876101e44d1
     container_name: lightpanda
     logging: *logging
     restart: unless-stopped
@@ -231,7 +231,7 @@ services:
         condition: service_started
 
   grafana:
-    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
     container_name: grafana
     logging: *logging
     restart: unless-stopped
@@ -284,7 +284,7 @@ services:
       - monitoring
 
   alloy:
-    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+    image: grafana/alloy:v1.22.1@sha256:74a1164f67d9ca7aa08e2d83cbe757bfcc1347376f89b90ac41ab1b668881ee9
     container_name: alloy
     logging: *logging
     restart: unless-stopped
