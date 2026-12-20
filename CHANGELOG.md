@@ -23,6 +23,7 @@ Toda release precisa de uma seção aqui antes da tag: o workflow de release fal
 
 ### Corrigido
 
+- A varredura de segurança do Docker falhava inteira quando o Docker Hub recusava por alguns minutos o download anônimo das imagens ("authentication required"). Agora as imagens são baixadas antes, com até cinco tentativas e espera crescente (`scripts/retry.sh`), e o envio do relatório SARIF só roda quando a varredura terminou, em vez de falhar com um arquivo vazio.
 - O painel "Últimos eventos" do Grafana não mostrava a direção do som, que o banco já gravava. Agora exibe a direção (N a NO), o ângulo, a confiança da direção e a urgência.
 - Os quatro microfones ficavam mudos: ao devolver a entrada dos pinos SCK e WS, o firmware (principal e de bancada) trocava a saída do relógio I2S por GPIO comum em 0. A porta escrava passa a ser instalada antes da mestra, e só a entrada dos dois pinos é religada.
 

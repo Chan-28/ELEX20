@@ -7,12 +7,14 @@ on:
       - "docker-compose.yaml"
       - ".gitleaks.toml"
       - ".github/workflows/docker-security.yml"
+      - "scripts/retry.sh"
   pull_request:
     branches: [main]
     paths:
       - "docker-compose.yaml"
       - ".gitleaks.toml"
       - ".github/workflows/docker-security.yml"
+      - "scripts/retry.sh"
   schedule:
     # Varredura às 12:00 UTC
     - cron: "0 12 * * *"
@@ -106,6 +108,14 @@ jobs:
         with:
           persist-credentials: false
 
+      # O Docker Hub às vezes recusa o pull anônimo por alguns minutos ("authentication
+      # required"), o que derrubava a varredura inteira. O pull fica aqui, com novas
+      # tentativas; o Grype procura primeiro no daemon local e usa a imagem já baixada.
+      - name: Pull image
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: bash scripts/retry.sh docker pull "$IMAGE"
+
       - name: Run Grype vulnerability scan
         id: scan
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
@@ -118,13 +128,15 @@ jobs:
           cache-db: true
 
       - name: Upload SARIF to GitHub Security
-        if: always() && steps.scan.outputs.sarif != ''
+        # Só com a varredura concluída: um SARIF vazio quebra o upload.
+        if: always() && steps.scan.outcome == 'success' && steps.scan.outputs.sarif != ''
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           sarif_file: ${{ steps.scan.outputs.sarif }}
           category: grype-${{ matrix.alias }}
 
       - name: Run Grype (table summary)
+        if: always() && steps.scan.outcome == 'success'
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: ${{ matrix.image }}
@@ -184,10 +196,19 @@ jobs:
 
       # Stack efêmera no runner, com os valores de exemplo do .env.example.
       # O compose já publica Grafana/n8n em 127.0.0.1; o ZAP usa --network host.
-      - name: Up service stack
+      # Baixa as imagens antes, com novas tentativas (o Docker Hub às vezes recusa o
+      # pull anônimo por alguns minutos).
+      - name: Pull service images
+        env:
+          ALIAS: ${{ matrix.alias }}
         run: |
           cp .env.example .env
-          docker compose up -d --wait timescaledb ${{ matrix.alias }}
+          bash scripts/retry.sh docker compose pull --include-deps timescaledb "$ALIAS"
+          bash scripts/retry.sh docker pull ghcr.io/zaproxy/zaproxy:stable
+
+      - name: Up service stack
+        run: |
+          docker compose up -d --wait --pull never timescaledb ${{ matrix.alias }}
           for i in $(seq 1 30); do
             curl -sS --max-time 5 -o /dev/null "${{ matrix.url }}" && exit 0
             sleep 5
