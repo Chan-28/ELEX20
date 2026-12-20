@@ -18,6 +18,7 @@ Toda release precisa de uma seção aqui antes da tag: o workflow de release fal
 - Modelo de pull request com a lista de testes de hardware (pinos, `mic_check.py report` e `tap`, firmware gravado na placa) e o lembrete do CHANGELOG.
 - Os guias de `docs/` têm uma página inicial (`docs/index.md`) e a configuração do GitHub Pages (`docs/_config.yml`), para publicar o site direto da pasta.
 - O CI de firmware mostra no resumo o uso de RAM e flash e o tamanho do `firmware.bin`, e guarda o binário também nos pull requests, por 7 dias.
+- Os diagramas do archify (arquitetura, firmware e sequência) passam a ser versionados como páginas HTML autocontidas em `slides/archify/site/`: abra o `index.html` no navegador.
 
 ### Alterado
 
