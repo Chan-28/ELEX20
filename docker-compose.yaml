@@ -142,7 +142,7 @@ services:
       - monitoring
 
   lightpanda:
-    image: lightpanda/browser:1.0.6@sha256:5155055fcc17f274052b39b434eb34857fb6874bc5883ddce229168becbb0910
+    image: lightpanda/browser:1.0.8@sha256:a47a0e3695c09c692db41b5c2e269b61db30480e4b8ffd75f9cd6876101e44d1
     container_name: lightpanda
     logging: *logging
     restart: unless-stopped
