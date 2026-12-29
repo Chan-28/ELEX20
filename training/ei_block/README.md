@@ -25,19 +25,21 @@ parâmetros diferentes dos do treino.
 Os comandos usam as variáveis do projeto local: `CY` é a pasta `comparacao-yamnet`, e `PY` é o Python do venv
 dela.
 
-1. **Projeto.** No Studio, clone o projeto atual (Dashboard → Clone this project). O clone mantém o impulso:
+1. **Projeto.** No Studio, copie o projeto atual para um projeto novo: em Versioning, guarde uma versão (Store
+   your current project version) e, no menu ⋮ dela, use Restore no projeto novo ou, se a versão for pública,
+   Open published version → Clone. A cópia mantém o impulso:
    janela de 975 ms a 16 kHz e o bloco MFE com os mesmos parâmetros usados para gerar `train_mfe.npy`. Não
-   mude nada no bloco MFE. No clone, apague todos os dados (Data acquisition): os rótulos antigos (14, com
+   mude nada no bloco MFE. Na cópia, apague todos os dados (Data acquisition): os rótulos antigos (14, com
    `silencio`) somariam uma 16ª classe.
 
 2. **Dados.** Envie uma amostra do treino do v3 com os 15 rótulos:
 
    ```bash
    "$PY" training/ei_block/pick_upload.py --dataset <categorias-v3> --v3 "$CY/dados/v3" --out /tmp/elex-ei
-   npx edge-impulse-uploader --clean --category split /tmp/elex-ei/*.wav
+   npx -p edge-impulse-cli edge-impulse-uploader --clean --category split /tmp/elex-ei/*.wav
    ```
 
-   O `--clean` pergunta o projeto: escolha o clone. São cerca de 1.700 clipes (100 por categoria e 300
+   O `--clean` pergunta o projeto: escolha a cópia. São cerca de 1.700 clipes (100 por categoria e 300
    negativos), o bastante para calibrar o int8 e conferir a acurácia. O teste do v3 não vai para o Studio.
    Depois, gere as features no bloco MFE (Generate features).
 

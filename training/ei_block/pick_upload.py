@@ -9,7 +9,7 @@ Negativos viram "resto".
 
 Uso:
   python training/ei_block/pick_upload.py --dataset <categorias-v3> --v3 <dados/v3> --out <pasta>
-  edge-impulse-uploader --category split <pasta>/*.wav
+  npx -p edge-impulse-cli edge-impulse-uploader --category split <pasta>/*.wav
 """
 
 import argparse
